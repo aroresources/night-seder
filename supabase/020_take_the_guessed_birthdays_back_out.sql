@@ -1,7 +1,7 @@
 -- 020_take_the_guessed_birthdays_back_out.sql
 --
 -- Undoes part of 019. Paste this whole file into the Supabase SQL editor and
--- run it once. Safe to run more than once.
+-- press Run. Safe to run more than once.
 --
 -- 019 loaded five birthdays that the shidduch list itself marks approximate
 -- -- the first of a month or of a year, which is that spreadsheet's way of
@@ -13,28 +13,23 @@
 -- So: clear those five dates and take the note off again. The other sixteen
 -- birthdays 019 loaded are exact and stay.
 --
--- Each man's date is cleared only if it is STILL the guess 019 wrote. If a
--- real birthday has been typed on his page since, this leaves it alone.
+-- No temporary table here, on purpose. An earlier draft built one and did
+-- nothing when it was run; rather than work out which statement lost it,
+-- this version is two plain updates with nothing to lose.
 
-create temporary table guessed (name text, birthday date) on commit drop;
-
-insert into guessed (name, birthday) values
-  ('Chesky Friedman', '1998-01-01'),
-  ('Moshe Benjamin', '2000-01-01'),
-  ('Moshe Sokol', '1999-01-01'),
-  ('Yitzchok Lieber', '2000-01-01'),
-  ('Yoel Buchbinder', '1999-05-01');
-
-update people p
+-- Each date goes only if it is STILL the guess 019 wrote. If a real birthday
+-- has been typed on his page since, this leaves it alone.
+update people
 set birthday = null
-from guessed g
-where p.name = g.name
-  and p.birthday = g.birthday
-returning p.name as "birthday cleared";
+where (name = 'Chesky Friedman' and birthday = '1998-01-01')
+   or (name = 'Moshe Benjamin'  and birthday = '2000-01-01')
+   or (name = 'Moshe Sokol'     and birthday = '1999-01-01')
+   or (name = 'Yitzchok Lieber' and birthday = '2000-01-01')
+   or (name = 'Yoel Buchbinder' and birthday = '1999-05-01');
 
--- Take the line off, and the newline that was put in front of it, without
--- touching anything else the man's notes say. A man whose notes were only
--- that line ends with no notes rather than a blank one.
+-- Take the line off, and the newline put in front of it, without touching
+-- anything else his notes say. A man whose notes were only that line ends
+-- with no notes rather than a blank one.
 update people
 set notes = nullif(
       btrim(
@@ -45,14 +40,15 @@ set notes = nullif(
       ),
       ''
     )
-where notes like '%Birthday is approximate%'
-returning name as "note removed", notes;
+where notes like '%Birthday is approximate%';
 
--- Both should be 0. If either is not, say so before closing the tab.
+-- Both numbers should come back 0.
 select
-  (select count(*) from people where notes like '%Birthday is approximate%')
-    as "notes still saying approximate",
-  (select count(*) from people p join guessed g on p.name = g.name and p.birthday = g.birthday)
-    as "guessed dates still set",
-  (select count(*) from people where in_night_seder and active and birthday is not null)
-    as "night seder men with a birthday";
+  count(*) filter (
+    where birthday is not null
+      and name in ('Chesky Friedman', 'Moshe Benjamin', 'Moshe Sokol',
+                   'Yitzchok Lieber', 'Yoel Buchbinder')
+  ) as "guessed dates still set",
+  count(*) filter (where notes like '%Birthday is approximate%')
+    as "notes still saying approximate"
+from people;
