@@ -113,7 +113,7 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
           <div className="flex items-center gap-2">
             <span className="truncate text-[17px]">{row.name}</span>
             <span className="shrink-0 text-[13px] text-ink-tertiary">
-              {row.role === 'rabbi' ? 'R' : 'W'}
+              {row.role === 'yeshiva' ? 'Y' : 'W'}
             </span>
           </div>
           <p className="text-[13px] text-ink-secondary">

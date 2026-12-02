@@ -4,8 +4,8 @@
 -- "Download CSV" above the results, put a number in the last column for
 -- each man, and send the file back.
 --
--- It lists the rabbis, plus anyone already ticked "gets paid" who isn't a
--- rabbi, so nobody being paid falls off the list.
+-- It lists the yeshiva men, plus anyone already ticked "gets paid" who is not
+-- one of them, so nobody being paid falls off the list.
 
 select
   p.name                                                      as "name",
@@ -18,5 +18,5 @@ select
   ''                                                          as "monthly amount"
 from people p
 where p.active
-  and (p.role = 'rabbi' or p.gets_paid)
+  and (p.role = 'yeshiva' or p.gets_paid)
 order by p.last_name, p.first_name nulls first;

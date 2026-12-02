@@ -11,7 +11,7 @@ export interface ReportRow {
   name: string;
   /** Surname first, lowercased — what "sort by name" actually means here. */
   sortKey: string;
-  role: 'rabbi' | 'working';
+  role: 'yeshiva' | 'working';
   pair: string | null;
   attended: number;
   expected: number;
@@ -23,7 +23,7 @@ export interface ReportRow {
 }
 
 type Sort = 'name' | 'percent';
-type Filter = 'all' | 'rabbi' | 'working';
+type Filter = 'all' | 'yeshiva' | 'working';
 
 /** Turn a value into a CSV field, quoting only when it has to. */
 function csvField(value: string | number): string {
@@ -68,8 +68,8 @@ export function ReportTable({
     ? (groups.find((group) => group.id === topic)?.name ?? 'Group')
     : filter === 'all'
       ? 'Everyone'
-      : filter === 'rabbi'
-        ? 'Rabbis'
+      : filter === 'yeshiva'
+        ? 'Yeshiva'
         : 'Working';
 
   function downloadCsv() {
@@ -79,7 +79,7 @@ export function ReportTable({
       ...visible.map((row) =>
         [
           csvField(row.name),
-          csvField(row.role === 'rabbi' ? 'Rabbi' : 'Working'),
+          csvField(row.role === 'yeshiva' ? 'Yeshiva' : 'Working'),
           ...(showPair ? [csvField(row.pair ?? '')] : []),
           row.attended,
           row.expected,
@@ -110,7 +110,7 @@ export function ReportTable({
         {(
           [
             ['all', 'All'],
-            ['rabbi', 'Rabbis'],
+            ['yeshiva', 'Yeshiva'],
             ['working', 'Working'],
           ] as [Filter, string][]
         ).map(([value, label]) => (
@@ -184,7 +184,7 @@ export function ReportTable({
                 <div className="flex items-center gap-2">
                   <span className="truncate text-[17px]">{row.name}</span>
                   <span className="shrink-0 text-[13px] text-ink-tertiary">
-                    {row.role === 'rabbi' ? 'R' : 'W'}
+                    {row.role === 'yeshiva' ? 'Y' : 'W'}
                   </span>
                   {row.flagged ? <Chip tone="accent">Missed {row.streak}</Chip> : null}
                 </div>

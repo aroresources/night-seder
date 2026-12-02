@@ -1,7 +1,7 @@
 /**
  * Who should I reach out to?
  *
- * Contact lists everyone with `track_contact`, rabbis and working men alike,
+ * Contact lists everyone with `track_contact`, yeshiva men and working men alike,
  * active in a program or not — people who stopped coming are often exactly
  * who you want to call. Streak reasons only apply to someone still active in
  * that program; a follow-up applies to anyone.

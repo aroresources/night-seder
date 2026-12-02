@@ -188,14 +188,14 @@ export function ButtonLink({
   );
 }
 
-/** The small R / W marker next to a name. */
+/** The small Y / W marker next to a name. */
 export function RoleMark({ role }: { role: Role }) {
   return (
     <span
       className="shrink-0 text-[13px] text-ink-tertiary"
-      title={role === 'rabbi' ? 'Rabbi' : 'Working'}
+      title={role === 'yeshiva' ? 'Yeshiva' : 'Working'}
     >
-      {role === 'rabbi' ? 'R' : 'W'}
+      {role === 'yeshiva' ? 'Y' : 'W'}
     </span>
   );
 }

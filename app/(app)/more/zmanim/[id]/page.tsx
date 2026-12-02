@@ -77,7 +77,7 @@ export default async function ZmanPage(props: PageProps<'/more/zmanim/[id]'>) {
               <Row key={person.id}>
                 <span className="flex-1 text-[15px]">{person.name}</span>
                 <span className="text-[13px] text-ink-tertiary">
-                  {person.role === 'rabbi' ? 'R' : 'W'}
+                  {person.role === 'yeshiva' ? 'Y' : 'W'}
                 </span>
               </Row>
             ))

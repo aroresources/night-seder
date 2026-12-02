@@ -21,9 +21,9 @@ export interface PickablePerson {
  * Make a pair by picking two or more people. The label defaults to their
  * names joined with "&", which is what you'd have written anyway.
  *
- * Everyone active is offered, including men already in a pair: a rabbi often
- * sits with two chavrusas, and attendance is per person anyway, so marking him
- * in one card marks him in both and he is still counted once.
+ * Everyone active is offered, including men already in a pair: a man in
+ * yeshiva often sits with two chavrusas, and attendance is per person anyway,
+ * so marking him in one card marks him in both and he is still counted once.
  */
 export function PairBuilder({
   zmanId,
@@ -143,7 +143,7 @@ export function PairBuilder({
                 <span className="text-[13px] text-ink-tertiary">already paired</span>
               ) : null}
               <span className="text-[13px] text-ink-tertiary">
-                {person.role === 'rabbi' ? 'R' : 'W'}
+                {person.role === 'yeshiva' ? 'Y' : 'W'}
               </span>
             </label>
           ))

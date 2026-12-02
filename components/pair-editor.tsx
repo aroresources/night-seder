@@ -138,7 +138,7 @@ export function PairEditor({
                 <span className="shrink-0 text-[13px] text-ink-tertiary">already paired</span>
               ) : null}
               <span className="shrink-0 text-[13px] text-ink-tertiary">
-                {person.role === 'rabbi' ? 'R' : 'W'}
+                {person.role === 'yeshiva' ? 'Y' : 'W'}
               </span>
             </button>
           ))

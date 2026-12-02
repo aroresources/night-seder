@@ -22,7 +22,7 @@ function refreshEverything() {
 }
 
 function role(form: FormData): Role {
-  return text(form, 'role') === 'rabbi' ? 'rabbi' : 'working';
+  return text(form, 'role') === 'yeshiva' ? 'yeshiva' : 'working';
 }
 
 /** An empty box means "no usual amount", not zero. */

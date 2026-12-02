@@ -128,7 +128,7 @@ export function AddToDaf({
             aria-label="Role"
           >
             <option value="working">Working</option>
-            <option value="rabbi">Rabbi</option>
+            <option value="yeshiva">Yeshiva</option>
           </select>
           <div className="flex gap-2">
             <Button type="submit" variant="filled" disabled={pending}>

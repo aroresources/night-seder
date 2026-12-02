@@ -133,7 +133,7 @@ export function PairingsList({
                         {member.name}
                         <span className="text-ink-tertiary">
                           {' '}
-                          {member.role === 'rabbi' ? 'R' : 'W'}
+                          {member.role === 'yeshiva' ? 'Y' : 'W'}
                         </span>
                       </span>
                       <form action={removePairMember.bind(null, pair.id, member.id)}>

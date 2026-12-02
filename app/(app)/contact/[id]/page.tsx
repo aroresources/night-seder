@@ -21,7 +21,7 @@ export default async function ContactPersonPage(props: PageProps<'/contact/[id]'
     <>
       <ScreenHeader
         title={person.name}
-        subtitle={person.role === 'rabbi' ? 'Rabbi' : 'Working'}
+        subtitle={person.role === 'yeshiva' ? 'Yeshiva' : 'Working'}
         back={{ href: '/contact', label: 'Contact' }}
       />
 

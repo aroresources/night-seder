@@ -22,7 +22,7 @@ export function maritalLabel(status: MaritalStatus): string {
   return MARITAL_STATUSES.find((s) => s.value === status)?.label ?? status;
 }
 
-export type Role = 'rabbi' | 'working';
+export type Role = 'yeshiva' | 'working';
 
 export type Channel = 'call' | 'text' | 'whatsapp' | 'email' | 'in_person';
 

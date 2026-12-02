@@ -50,7 +50,7 @@ type Filter =
   | 'misc'
   | 'none'
   | 'unchased'
-  | 'rabbi'
+  | 'yeshiva'
   | 'working'
   | 'hidden';
 
@@ -62,7 +62,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'misc', label: 'Misc' },
   { value: 'none', label: 'Not in any' },
   { value: 'unchased', label: 'Not chased' },
-  { value: 'rabbi', label: 'Rabbis' },
+  { value: 'yeshiva', label: 'Yeshiva' },
   { value: 'working', label: 'Working' },
   { value: 'hidden', label: 'Hidden' },
 ];
@@ -86,8 +86,8 @@ function matchesFilter(row: ContactRow, filter: Filter): boolean {
     // missed session, so this is the list you work through by last contact.
     case 'none':
       return !row.inNightSeder && !row.inDaf && !row.inShachris && !row.inMisc;
-    case 'rabbi':
-      return row.role === 'rabbi';
+    case 'yeshiva':
+      return row.role === 'yeshiva';
     case 'working':
       return row.role === 'working';
     default:
@@ -316,7 +316,7 @@ function Row({ row }: { row: ContactRow }) {
           <div className="flex items-center gap-2">
             <span className="truncate text-[17px]">{row.name}</span>
             <span className="shrink-0 text-[13px] text-ink-tertiary">
-              {row.role === 'rabbi' ? 'R' : 'W'}
+              {row.role === 'yeshiva' ? 'Y' : 'W'}
             </span>
             {!row.active ? <Chip>inactive</Chip> : null}
           </div>

@@ -335,7 +335,7 @@ export function AttendanceBoard({
                           isPresent ? 'text-on-accent/70' : 'text-ink-tertiary'
                         }`}
                       >
-                        {person.role === 'rabbi' ? 'R' : 'W'}
+                        {person.role === 'yeshiva' ? 'Y' : 'W'}
                       </span>
                       <span aria-hidden className="w-4 shrink-0 text-center text-[17px]">
                         {isPresent ? '✓' : ''}

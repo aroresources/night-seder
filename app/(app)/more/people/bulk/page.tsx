@@ -40,7 +40,7 @@ export default function BulkAddPage() {
               <span className="mb-1 block text-[13px] text-ink-secondary">Role for all of them</span>
               <select name="role" defaultValue="working" className={inputClasses}>
                 <option value="working">Working</option>
-                <option value="rabbi">Rabbi</option>
+                <option value="yeshiva">Yeshiva</option>
               </select>
             </label>
 

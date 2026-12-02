@@ -139,7 +139,7 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
       <ScreenHeader
         title={person.name}
         subtitle={[
-          person.role === 'rabbi' ? 'Rabbi' : 'Working',
+          person.role === 'yeshiva' ? 'Yeshiva' : 'Working',
           person.active ? null : 'inactive',
         ]
           .filter(Boolean)

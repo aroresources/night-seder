@@ -5,11 +5,11 @@ import { useMemo, useState } from 'react';
 
 import type { Group, Person } from '@/lib/types';
 
-type Filter = 'all' | 'rabbi' | 'working' | 'daf' | 'paid' | 'single' | 'married' | 'divorced' | 'inactive';
+type Filter = 'all' | 'yeshiva' | 'working' | 'daf' | 'paid' | 'single' | 'married' | 'divorced' | 'inactive';
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'rabbi', label: 'Rabbis' },
+  { value: 'yeshiva', label: 'Yeshiva' },
   { value: 'working', label: 'Working' },
   { value: 'daf', label: 'Daf' },
   { value: 'paid', label: 'Paid' },
@@ -39,8 +39,8 @@ export function PeopleList({
       if (needle && !person.name.toLowerCase().includes(needle)) return false;
       if (group && !(groupsByPerson[person.id] ?? []).includes(group)) return false;
       switch (filter) {
-        case 'rabbi':
-          return person.role === 'rabbi' && person.active;
+        case 'yeshiva':
+          return person.role === 'yeshiva' && person.active;
         case 'working':
           return person.role === 'working' && person.active;
         case 'daf':
@@ -127,7 +127,7 @@ export function PeopleList({
               >
                 <span className="min-w-0 flex-1 truncate text-[17px]">{person.name}</span>
                 <span className="shrink-0 text-[13px] text-ink-tertiary">
-                  {person.role === 'rabbi' ? 'R' : 'W'}
+                  {person.role === 'yeshiva' ? 'Y' : 'W'}
                 </span>
                 {person.in_daf ? (
                   <span className="shrink-0 text-[13px] text-ink-tertiary">Daf</span>
