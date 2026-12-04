@@ -117,6 +117,8 @@ export function AttendanceBoard({
    * to narrow it again.
    */
   const [pending, setPending] = useState<ReadonlySet<string> | null>(null);
+  /** Narrow to the men whose birthday falls in this week. */
+  const [cakesOnly, setCakesOnly] = useState(false);
   const view = useSyncExternalStore(subscribeToView, readView, serverView);
   const queues = useRef(new Map<string, Promise<unknown>>());
 
@@ -131,6 +133,8 @@ export function AttendanceBoard({
     !topic || (groupsByPerson[person.id] ?? []).includes(topic);
   const matchesSearch = (person: BoardPerson) =>
     !needle || person.name.toLowerCase().includes(needle);
+  const hasCake = (person: BoardPerson) =>
+    person.birthday ? isBirthdayWeek(person.birthday, date) : false;
 
   const base = flatGroup && view === 'flat' ? [flatGroup] : groups;
 
@@ -144,7 +148,10 @@ export function AttendanceBoard({
   const shown = base
     .map((group) => {
       const scoped = group.people.filter(
-        (person) => inTopic(person) && (!pending || pending.has(person.id)),
+        (person) =>
+          inTopic(person) &&
+          (!pending || pending.has(person.id)) &&
+          (!cakesOnly || hasCake(person)),
       );
       if (!needle) return { ...group, people: scoped };
       if (group.isPair) {
@@ -158,6 +165,16 @@ export function AttendanceBoard({
     base.flatMap((group) => group.people.filter(inTopic).map((person) => person.id)),
   );
   const hereCount = [...scope].filter((id) => present.has(id)).length;
+
+  /*
+   * Counted before the filter is applied, so the chip does not renumber
+   * itself the moment you tap it. A man in two pairs is one birthday.
+   */
+  const cakeCount = new Set(
+    base.flatMap((group) =>
+      group.people.filter((person) => inTopic(person) && hasCake(person)).map((p) => p.id),
+    ),
+  ).size;
 
   /** How many of the men it is showing are still not marked. */
   const stillMissing = pending ? [...pending].filter((id) => !present.has(id)).length : 0;
@@ -241,7 +258,7 @@ export function AttendanceBoard({
         </div>
       ) : null}
 
-      <div className="px-4 pt-3">
+      <div className="flex gap-2 px-4 pt-3">
         <button
           type="button"
           onClick={togglePending}
@@ -252,6 +269,21 @@ export function AttendanceBoard({
         >
           {pending !== null ? `Not here yet · ${stillMissing}` : 'Not here yet'}
         </button>
+
+        {/* Hidden rather than disabled on a week with no birthdays: a chip
+            that is always there and nearly always empty stops being read. */}
+        {cakeCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => setCakesOnly(!cakesOnly)}
+            aria-pressed={cakesOnly}
+            className={`min-h-[2.25rem] shrink-0 rounded-full px-3 text-[15px] ${
+              cakesOnly ? 'bg-accent text-on-accent' : 'bg-surface text-ink-secondary'
+            }`}
+          >
+            🎂 Birthdays · {cakeCount}
+          </button>
+        ) : null}
       </div>
 
       {topicGroups.length > 0 ? (
@@ -288,11 +320,15 @@ export function AttendanceBoard({
       <div className="pb-14">
         {shown.length === 0 ? (
           <p className="px-5 pt-6 text-[15px] text-ink-secondary">
-            {needle
-              ? `Nobody matching “${search.trim()}”.`
-              : pending
-                ? 'Everybody is here.'
-                : 'Nobody here is in that group.'}
+            {cakesOnly
+              ? needle
+                ? `Nobody with a birthday this week matching “${search.trim()}”.`
+                : 'Nobody with a birthday this week is in that group.'
+              : needle
+                ? `Nobody matching “${search.trim()}”.`
+                : pending
+                  ? 'Everybody is here.'
+                  : 'Nobody here is in that group.'}
           </p>
         ) : null}
         {shown.map((group) => {
