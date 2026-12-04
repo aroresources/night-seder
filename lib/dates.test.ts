@@ -11,8 +11,10 @@ import {
   hebrewDate,
   hebrewDateForNight,
   hebrewMonthYear,
+  isBirthdayWeek,
   isCalendarDate,
   relativeDays,
+  startOfWeek,
   today,
   weekday,
   weekdayName,
@@ -167,4 +169,49 @@ test('a date range that crosses New Year says both years', () => {
 
 test('a period of one day is just that day', () => {
   assert.equal(formatDateRange('2026-10-05', '2026-10-05'), 'Oct 5, 2026');
+});
+
+test('a week starts on Sunday and a Sunday is its own start', () => {
+  // Sunday 13 December 2026 through Shabbos the 19th.
+  assert.equal(startOfWeek('2026-12-13'), '2026-12-13');
+  assert.equal(startOfWeek('2026-12-16'), '2026-12-13');
+  assert.equal(startOfWeek('2026-12-19'), '2026-12-13');
+  assert.equal(startOfWeek('2026-12-20'), '2026-12-20', 'the next week, not the same one');
+});
+
+test('the cake shows all week, from Sunday to Shabbos', () => {
+  // Wednesday 16 December 2026 is the birthday.
+  for (const day of datesInRange('2026-12-13', '2026-12-19')) {
+    assert.equal(isBirthdayWeek('1994-12-16', day), true, day);
+  }
+  assert.equal(isBirthdayWeek('1994-12-16', '2026-12-12'), false, 'the Shabbos before');
+  assert.equal(isBirthdayWeek('1994-12-16', '2026-12-20'), false, 'the Sunday after');
+});
+
+test('the year a man was born makes no difference, only the day', () => {
+  assert.equal(isBirthdayWeek('1987-03-19', '2027-03-15'), true);
+  assert.equal(isBirthdayWeek('2004-03-19', '2027-03-15'), true);
+});
+
+test('a birthday week that straddles New Year counts on both sides', () => {
+  // Sunday 27 December 2026 to Shabbos 2 January 2027.
+  assert.equal(isBirthdayWeek('1990-12-31', '2026-12-28'), true, 'before the turn');
+  assert.equal(isBirthdayWeek('1990-12-31', '2027-01-02'), true, 'after it');
+  assert.equal(isBirthdayWeek('1991-01-02', '2026-12-28'), true, 'the other way round');
+});
+
+test('a leap-day birthday gets a week every year', () => {
+  // 2027 is a common year: 1 March is the Monday of that week.
+  assert.equal(isBirthdayWeek('1988-02-29', '2027-02-28'), true);
+  assert.equal(isBirthdayWeek('1988-02-29', '2027-03-06'), true, 'still that week');
+  assert.equal(isBirthdayWeek('1988-02-29', '2027-03-07'), false, 'the week after');
+  // 2028 is a leap year, so the 29th is there to match on its own.
+  assert.equal(isBirthdayWeek('1988-02-29', '2028-02-29'), true);
+  // And 1 March in a leap year must not pull in a second week.
+  assert.equal(isBirthdayWeek('1988-02-29', '2028-03-05'), false);
+});
+
+test('somebody born on 1 March is not given the leap-day week', () => {
+  assert.equal(isBirthdayWeek('1990-03-01', '2027-03-01'), true);
+  assert.equal(isBirthdayWeek('1990-03-01', '2027-02-21'), false);
 });

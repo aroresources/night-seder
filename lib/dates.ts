@@ -230,3 +230,43 @@ export function relativeDays(date: CalendarDate, from: CalendarDate): string {
   if (diff < 0) return `${-diff} days ago`;
   return `in ${diff} days`;
 }
+
+/** The Sunday that begins the week containing `date`. */
+export function startOfWeek(date: CalendarDate): CalendarDate {
+  return addDays(date, -weekday(date));
+}
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Does somebody's birthday fall in the same week as `onDate`?
+ *
+ * The week is Sunday to Shabbos, the week as the shul keeps it, so a cake
+ * appears on Sunday morning and stays up all week rather than for the one day
+ * — which, on a programme that doesn't run every night, he might well miss.
+ *
+ * Asked by walking the seven days and comparing month and day, which means a
+ * week spanning New Year is handled without any special case: the birthday
+ * simply falls on whichever of those dates it falls on. A 29 February
+ * birthday counts on 1 March in a common year, the same convention `ageOn`
+ * already uses, so a man born on a leap day still gets his week every year.
+ */
+export function isBirthdayWeek(birthday: CalendarDate, onDate: CalendarDate): boolean {
+  const monthDay = birthday.slice(5);
+  const start = startOfWeek(onDate);
+
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(start, i);
+    if (day.slice(5) === monthDay) return true;
+    if (
+      monthDay === '02-29' &&
+      day.slice(5) === '03-01' &&
+      !isLeapYear(Number(day.slice(0, 4)))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}

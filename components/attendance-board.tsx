@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react';
 
+import { isBirthdayWeek } from '@/lib/dates';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import type { AttendanceTable, Group, Role } from '@/lib/types';
 import { useToast } from './toast';
@@ -10,6 +11,11 @@ export interface BoardPerson {
   id: string;
   name: string;
   role: Role;
+  /**
+   * For the cake. Optional because a caller may build a BoardPerson by hand,
+   * but both screens pass whole Person rows, which already carry it.
+   */
+  birthday?: string | null;
 }
 
 export interface BoardGroup {
@@ -330,6 +336,18 @@ export function AttendanceBoard({
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate">{person.name}</span>
+                      {person.birthday && isBirthdayWeek(person.birthday, date) ? (
+                        // Outside the truncating span: on a long name the cake
+                        // is the part you would lose, and it is the point.
+                        <span
+                          role="img"
+                          aria-label="Birthday this week"
+                          title="Birthday this week"
+                          className="shrink-0 text-[17px]"
+                        >
+                          🎂
+                        </span>
+                      ) : null}
                       <span
                         className={`shrink-0 text-[13px] ${
                           isPresent ? 'text-on-accent/70' : 'text-ink-tertiary'
