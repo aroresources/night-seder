@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { campaignLabel, matches, summarise, yearRange } from './donations.ts';
+import type { Campaign, Donation, DonationMethod } from './types.ts';
+
+function gift(
+  over: Partial<Donation> & Pick<Donation, 'amount_cents'>,
+): Donation {
+  return {
+    id: over.id ?? Math.random().toString(36).slice(2),
+    created_at: '2026-01-01T00:00:00Z',
+    donor_id: 'donor-1',
+    campaign_id: null,
+    date: '2026-06-01',
+    method: 'zelle' as DonationMethod,
+    reference: null,
+    notes: null,
+    ...over,
+  };
+}
+
+const NAMES = new Map([
+  ['donor-1', 'Shmuel Kaufman'],
+  ['donor-2', 'Fidelity Charitable'],
+]);
+
+test('a campaign with a year says the year, one without does not', () => {
+  const dinner: Campaign = {
+    id: 'c1', created_at: '', name: 'Dinner', year: 2026, active: true, notes: null,
+  };
+  assert.equal(campaignLabel(dinner), 'Dinner 2026');
+  assert.equal(campaignLabel({ ...dinner, year: null }), 'Dinner');
+});
+
+test('an empty set totals nothing rather than failing', () => {
+  const totals = summarise([]);
+  assert.equal(totals.cents, 0);
+  assert.equal(totals.count, 0);
+  assert.equal(totals.donors, 0);
+  assert.deepEqual(totals.byMethod, []);
+});
+
+test('totals are whole cents and count the gifts, not the donors', () => {
+  const totals = summarise([
+    gift({ amount_cents: 18000, donor_id: 'donor-1' }),
+    gift({ amount_cents: 2550, donor_id: 'donor-1' }),
+    gift({ amount_cents: 100000, donor_id: 'donor-2' }),
+  ]);
+  assert.equal(totals.cents, 120550);
+  assert.equal(totals.count, 3, 'three gifts');
+  assert.equal(totals.donors, 2, 'from two people');
+});
+
+test('a cent is never lost to floating point', () => {
+  // 0.1 + 0.2 in dollars is the classic one. In cents it cannot happen.
+  const totals = summarise([gift({ amount_cents: 10 }), gift({ amount_cents: 20 })]);
+  assert.equal(totals.cents, 30);
+});
+
+test('the breakdowns come back biggest first', () => {
+  const totals = summarise([
+    gift({ amount_cents: 5000, method: 'zelle' }),
+    gift({ amount_cents: 90000, method: 'daf' }),
+    gift({ amount_cents: 1000, method: 'zelle' }),
+  ]);
+  assert.deepEqual(totals.byMethod, [
+    { method: 'daf', cents: 90000, count: 1 },
+    { method: 'zelle', cents: 6000, count: 2 },
+  ]);
+});
+
+test('gifts given to nothing in particular group under general', () => {
+  const totals = summarise([
+    gift({ amount_cents: 1000, campaign_id: null }),
+    gift({ amount_cents: 2000, campaign_id: null }),
+    gift({ amount_cents: 500, campaign_id: 'dinner' }),
+  ]);
+  assert.deepEqual(totals.byCampaign, [
+    { campaignId: null, cents: 3000, count: 2 },
+    { campaignId: 'dinner', cents: 500, count: 1 },
+  ]);
+});
+
+test('no filters lets everything through', () => {
+  assert.equal(matches(gift({ amount_cents: 100 }), {}, NAMES), true);
+});
+
+test('a date range includes both of its ends', () => {
+  const g = gift({ amount_cents: 100, date: '2026-06-01' });
+  assert.equal(matches(g, { from: '2026-06-01', to: '2026-06-01' }, NAMES), true);
+  assert.equal(matches(g, { from: '2026-06-02' }, NAMES), false);
+  assert.equal(matches(g, { to: '2026-05-31' }, NAMES), false);
+});
+
+test('an open end means no bound, not an empty range', () => {
+  const g = gift({ amount_cents: 100, date: '2026-06-01' });
+  assert.equal(matches(g, { from: '', to: '' }, NAMES), true);
+  assert.equal(matches(g, { from: '2026-01-01', to: '' }, NAMES), true);
+});
+
+test('general is a choice, and it is not the same as no choice', () => {
+  const general = gift({ amount_cents: 100, campaign_id: null });
+  const dinner = gift({ amount_cents: 100, campaign_id: 'dinner' });
+
+  assert.equal(matches(general, { campaign: 'general' }, NAMES), true);
+  assert.equal(matches(dinner, { campaign: 'general' }, NAMES), false);
+  // No campaign filter at all still passes both.
+  assert.equal(matches(general, { campaign: '' }, NAMES), true);
+  assert.equal(matches(dinner, { campaign: '' }, NAMES), true);
+});
+
+test('the search box asks about the donor, not the gift', () => {
+  const his = gift({ amount_cents: 100, donor_id: 'donor-1' });
+  assert.equal(matches(his, { search: 'kaufman' }, NAMES), true, 'case does not matter');
+  assert.equal(matches(his, { search: 'Shmuel' }, NAMES), true);
+  assert.equal(matches(his, { search: 'fidelity' }, NAMES), false);
+  assert.equal(matches(his, { search: '   ' }, NAMES), true, 'spaces are not a search');
+});
+
+test('a donor the map has never heard of simply does not match', () => {
+  const orphan = gift({ amount_cents: 100, donor_id: 'nobody' });
+  assert.equal(matches(orphan, { search: 'kaufman' }, NAMES), false);
+  assert.equal(matches(orphan, {}, NAMES), true, 'but it is still a donation');
+});
+
+test('filters stack', () => {
+  const g = gift({ amount_cents: 100, date: '2026-06-01', method: 'daf', campaign_id: 'dinner' });
+  assert.equal(matches(g, { method: 'daf', campaign: 'dinner', from: '2026-01-01' }, NAMES), true);
+  assert.equal(matches(g, { method: 'daf', campaign: 'general' }, NAMES), false);
+});
+
+test('a year runs from 1 January to 31 December', () => {
+  assert.deepEqual(yearRange(2026), { from: '2026-01-01', to: '2026-12-31' });
+});

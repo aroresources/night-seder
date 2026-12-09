@@ -8,7 +8,10 @@ import { BUCKET } from '@/lib/uploads';
 import type {
   Attendance,
   AttendanceTable,
+  Campaign,
   Correspondence,
+  Donation,
+  Donor,
   DafDayOff,
   Group,
   Message,
@@ -326,4 +329,50 @@ export async function signedUrl(path: string, seconds = 3600): Promise<string | 
   const supabase = await supabaseServer();
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
+}
+
+// Donations ------------------------------------------------------------
+
+/**
+ * Everybody who has ever given, inactive ones included: his gifts are still
+ * his, and a report over last year must still be able to name him.
+ */
+export async function getDonors(): Promise<Donor[]> {
+  const supabase = await supabaseServer();
+  const donors = unwrap(await supabase.from('donors').select('*'));
+  // Same rule as people: ordered by surname, with an organisation filed under
+  // its own name because that is where somebody would look for it.
+  return donors.sort(compareByName);
+}
+
+export async function getDonor(id: string): Promise<Donor | null> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.from('donors').select('*').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getCampaigns(): Promise<Campaign[]> {
+  const supabase = await supabaseServer();
+  const campaigns = unwrap(await supabase.from('campaigns').select('*'));
+  // Newest year first, then by name: this year's dinner is the one being
+  // asked about, last year's is history.
+  return campaigns.sort(
+    (first, second) => (second.year ?? 0) - (first.year ?? 0) || first.name.localeCompare(second.name),
+  );
+}
+
+/**
+ * Every donation, newest first, or one donor's.
+ *
+ * Paged like the other reads, so a year of giving cannot come back silently
+ * short of what is really there.
+ */
+export async function getDonations(donorId?: string): Promise<Donation[]> {
+  const supabase = await supabaseServer();
+  return page<Donation>((from, to) => {
+    let query = supabase.from('donations').select('*');
+    if (donorId) query = query.eq('donor_id', donorId);
+    return query.order('date', { ascending: false }).range(from, to);
+  });
 }
