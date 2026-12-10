@@ -174,13 +174,16 @@ export function DonorPicker({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => choose(donor)}
                     onMouseEnter={() => setHighlight(index)}
-                    className={`flex min-h-[2.75rem] w-full items-center gap-2 px-3 py-2 text-left ${
+                    className={`block min-h-[2.75rem] w-full px-3 py-2 text-left ${
                       index === highlight ? 'bg-surface-pressed' : ''
                     }`}
                   >
-                    <span className="min-w-0 flex-1 truncate text-[17px]">{donor.name}</span>
+                    {/* The address goes underneath rather than alongside: on a
+                        phone a shared row truncates the name, which is the
+                        part being chosen. */}
+                    <span className="block truncate text-[17px]">{donor.name}</span>
                     {donor.email ? (
-                      <span className="min-w-0 max-w-[45%] shrink-0 truncate text-[13px] text-ink-tertiary">
+                      <span className="block truncate text-[13px] text-ink-tertiary">
                         {donor.email}
                       </span>
                     ) : null}
