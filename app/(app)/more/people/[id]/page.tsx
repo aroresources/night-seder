@@ -5,7 +5,7 @@ import { snoozeForDays } from '@/app/actions/contact';
 import { deletePerson, setPersonActive, setTrackContact } from '@/app/actions/people';
 import { ContactLog, SnoozeButtons } from '@/components/contact-log';
 import { PersonFiles, PersonPhoto } from '@/components/person-uploads';
-import { Chip, Group, Row, ScreenHeader } from '@/components/ui';
+import { Chip, Group, LinkRow, Row, ScreenHeader } from '@/components/ui';
 import {
   attendanceByPerson,
   heldDates,
@@ -15,12 +15,15 @@ import {
   type PersonWindow,
 } from '@/lib/attendance';
 import { ageOn, formatCompactDate, formatShortDate, minDate, today } from '@/lib/dates';
+import { summarise } from '@/lib/donations';
 import { maritalLabel, paymentMethodLabel } from '@/lib/types';
 import { formatCents } from '@/lib/money';
 import {
   getAllAttendance,
   getCorrespondence,
   getCurrentZman,
+  getDonations,
+  getDonorForPerson,
   getGroupMembership,
   getGroups,
   getPairs,
@@ -48,6 +51,7 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
     membership,
     people,
     files,
+    donor,
   ] =
     await Promise.all([
       getPerson(id),
@@ -62,8 +66,14 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
       getGroupMembership(),
       getPeople(),
       getPersonFiles(id),
+      getDonorForPerson(id),
     ]);
   if (!person) notFound();
+
+  // Read only once there is a donor record to read it for, so the men who
+  // have never given cost nothing.
+  const donations = donor ? await getDonations(donor.id) : [];
+  const given = summarise(donations);
 
   // Signed here rather than in the component: the links expire, so they are
   // made fresh each time the page is rendered.
@@ -376,6 +386,21 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
             </form>
           </Row>
         </Group>
+
+        {donor ? (
+          <Group title="Given">
+            <LinkRow
+              href={`/more/donors/${donor.id}`}
+              detail={
+                given.count === 0
+                  ? 'nothing yet'
+                  : `${formatCents(given.cents)} · ${given.count} ${given.count === 1 ? 'gift' : 'gifts'}`
+              }
+            >
+              Donations
+            </LinkRow>
+          </Group>
+        ) : null}
 
         <ContactLog personId={person.id} entries={entries} />
 

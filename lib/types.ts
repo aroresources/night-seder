@@ -297,6 +297,14 @@ export function donationMethodLabel(method: DonationMethod): string {
 export type Donor = {
   id: string;
   created_at: string;
+  /**
+   * Set when this donor is one of the men in the program.
+   *
+   * His name and contact details are then shown from his person record, so
+   * they are corrected in one place. The columns below stay as a fallback for
+   * if he is ever deleted — giving history must not lose whose it was.
+   */
+  person_id: string | null;
   /** Optional, as with a person: the surname is what must be there. */
   first_name: string | null;
   /** An organisation goes here on its own — a fund has no given name. */
@@ -383,6 +391,7 @@ export type Database = {
       payment_periods: TableDef<PaymentPeriod, 'name' | 'start_date' | 'end_date'>;
       payments: TableDef<Payment, 'period_id' | 'person_id' | 'amount_cents' | 'method'>;
       donors: TableDef<Donor, 'last_name', 'name'>;
+
       campaigns: TableDef<Campaign, 'name'>;
       donations: TableDef<Donation, 'donor_id' | 'date' | 'amount_cents' | 'method'>;
       settings: TableDef<Settings, 'id'>;

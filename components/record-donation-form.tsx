@@ -7,7 +7,8 @@ import { recordDonation } from '@/app/actions/donations';
 import { today } from '@/lib/dates';
 import { campaignLabel } from '@/lib/donations';
 import { DONATION_METHODS } from '@/lib/types';
-import type { Campaign, Donor } from '@/lib/types';
+import type { DonorDetails } from '@/lib/donations';
+import type { Campaign } from '@/lib/types';
 
 import { Button, inputClasses } from './ui';
 
@@ -23,7 +24,7 @@ export function RecordDonationForm({
   donors,
   campaigns,
 }: {
-  donors: Donor[];
+  donors: DonorDetails[];
   campaigns: Campaign[];
 }) {
   const [error, setError] = useState<string | null>(null);

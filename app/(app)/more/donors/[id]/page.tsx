@@ -2,22 +2,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { DonorForm } from '@/components/donor-form';
-import { Group, Row, ScreenHeader } from '@/components/ui';
+import { Group, LinkRow, Row, ScreenHeader } from '@/components/ui';
 import { formatShortDate } from '@/lib/dates';
 import { campaignLabel, summarise } from '@/lib/donations';
 import { formatCents } from '@/lib/money';
-import { getCampaigns, getDonations, getDonor } from '@/lib/queries';
+import { getCampaigns, getDonations, getDonorDetail } from '@/lib/queries';
 import { donationMethodLabel } from '@/lib/types';
 
 export default async function DonorPage(props: PageProps<'/more/donors/[id]'>) {
   const { id } = await props.params;
 
-  const [donor, donations, campaigns] = await Promise.all([
-    getDonor(id),
+  const [found, donations, campaigns] = await Promise.all([
+    getDonorDetail(id),
     getDonations(id),
     getCampaigns(),
   ]);
-  if (!donor) notFound();
+  if (!found) notFound();
+  const { donor, details, person } = found;
 
   const totals = summarise(donations);
   const campaignsById = new Map(campaigns.map((campaign) => [campaign.id, campaign]));
@@ -25,7 +26,7 @@ export default async function DonorPage(props: PageProps<'/more/donors/[id]'>) {
   return (
     <>
       <ScreenHeader
-        title={donor.name}
+        title={details.name}
         subtitle={donor.active ? undefined : 'Inactive'}
         back={{ href: '/more/donors', label: 'Donors' }}
         action={
@@ -36,6 +37,14 @@ export default async function DonorPage(props: PageProps<'/more/donors/[id]'>) {
       />
 
       <div className="mx-auto w-full max-w-[480px] pb-tabbar">
+        {person ? (
+          <Group title="In the program">
+            <LinkRow href={`/more/people/${person.id}`} detail={person.active ? undefined : 'left'}>
+              {person.name}
+            </LinkRow>
+          </Group>
+        ) : null}
+
         <Group title="Given">
           <Row>
             <span className="min-w-0 flex-1 text-[17px]">All time</span>
@@ -84,6 +93,13 @@ export default async function DonorPage(props: PageProps<'/more/donors/[id]'>) {
         </section>
 
         <h2 className="px-5 pt-5 pb-0 text-[13px] font-medium text-ink-secondary">Details</h2>
+        {person ? (
+          <p className="px-5 pb-1 pt-1 text-[13px] text-ink-tertiary">
+            His name and contact details are shown from his page in the program, so they only
+            have to be corrected there. What is typed below is kept underneath and used if he is
+            ever removed from the program — what he gave should never lose whose it was.
+          </p>
+        ) : null}
         <DonorForm donor={donor} />
       </div>
     </>

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { campaignLabel, matches, summarise, yearRange } from './donations.ts';
-import type { Campaign, Donation, DonationMethod } from './types.ts';
+import { campaignLabel, matches, resolveDonor, resolveDonors, summarise, yearRange } from './donations.ts';
+import type { Campaign, Donation, DonationMethod, Donor, Person } from './types.ts';
 
 function gift(
   over: Partial<Donation> & Pick<Donation, 'amount_cents'>,
@@ -132,4 +132,97 @@ test('filters stack', () => {
 
 test('a year runs from 1 January to 31 December', () => {
   assert.deepEqual(yearRange(2026), { from: '2026-01-01', to: '2026-12-31' });
+});
+
+function donorRow(over: Partial<Donor> & Pick<Donor, 'last_name'>): Donor {
+  const first = over.first_name ?? null;
+  const base: Donor = {
+    id: 'd1',
+    created_at: '2026-12-09T00:00:00Z',
+    person_id: null,
+    first_name: first,
+    last_name: over.last_name,
+    // Generated in the database, so it is derived here too rather than
+    // passed in: a test could otherwise set a name the columns contradict.
+    name: [first, over.last_name].filter(Boolean).join(' '),
+    email: null,
+    phone: null,
+    address: null,
+    notes: null,
+    active: true,
+  };
+  return { ...base, ...over, name: base.name };
+}
+
+function personRow(over: Partial<Person> & Pick<Person, 'id' | 'name'>): Person {
+  return { ...(over as Person) };
+}
+
+test('an unlinked donor is shown exactly as he was typed', () => {
+  const donor = donorRow({ first_name: 'Shmuel', last_name: 'Kaufman', phone: '555-0100' });
+  const shown = resolveDonor(donor, null);
+  assert.equal(shown.name, 'Shmuel Kaufman');
+  assert.equal(shown.phone, '555-0100');
+  assert.equal(shown.fromPerson, false);
+  assert.equal(shown.personId, null);
+});
+
+test('a linked donor takes his name and phone from the man, not from his own row', () => {
+  // The stale ones are what the donor row was seeded with months ago.
+  const donor = donorRow({
+    id: 'd2', person_id: 'p1', first_name: 'Moshe', last_name: 'Nussbam',
+    phone: '555-OLD', email: 'old@example.com',
+  });
+  const person = personRow({
+    id: 'p1', name: 'Moshe Nussbaum', phone: '555-NEW', email: 'new@example.com',
+  });
+  const shown = resolveDonor(donor, person);
+  assert.equal(shown.name, 'Moshe Nussbaum', 'the spelling corrected on his person page wins');
+  assert.equal(shown.phone, '555-NEW');
+  assert.equal(shown.email, 'new@example.com');
+  assert.equal(shown.fromPerson, true);
+  assert.equal(shown.personId, 'p1');
+});
+
+test('contact details fall back one field at a time, not all or nothing', () => {
+  // A posting address a receipt needs can live on the donor row alone: the
+  // attendance record has never had one for him.
+  const donor = donorRow({
+    id: 'd3', person_id: 'p2', first_name: 'Yosef', last_name: 'Rubinfeld',
+    address: '12 Maple Ave', phone: '555-OLD',
+  });
+  const person = personRow({ id: 'p2', name: 'Yosef Rubinfeld', phone: '555-NEW', address: null });
+  const shown = resolveDonor(donor, person);
+  assert.equal(shown.phone, '555-NEW', 'the man has one, so his wins');
+  assert.equal(shown.address, '12 Maple Ave', 'the man has none, so the donor row still answers');
+});
+
+test('a donor whose man has been deleted still knows whose the giving was', () => {
+  // person_id goes null on delete; the name written onto the row is the
+  // fallback, and it is the whole reason that row carries a name at all.
+  const donor = donorRow({ id: 'd4', first_name: 'Chaim', last_name: 'Weiss', person_id: null });
+  const shown = resolveDonor(donor, null);
+  assert.equal(shown.name, 'Chaim Weiss');
+  assert.equal(shown.fromPerson, false);
+});
+
+test('donors are ordered by the name shown, not the name stored', () => {
+  // Linked under a surname that sorts differently from the one on his donor
+  // row: the list has to follow what it displays, or it looks unsorted.
+  const donors = [
+    donorRow({ id: 'd5', first_name: 'Shmuel', last_name: 'Zlotnick' }),
+    donorRow({ id: 'd6', person_id: 'p3', first_name: 'Eli', last_name: 'Zzz' }),
+    donorRow({ id: 'd7', first_name: 'Dovid', last_name: 'Mizrahi' }),
+  ];
+  const people = [personRow({ id: 'p3', name: 'Eli Abramson' })];
+  const order = resolveDonors(donors, people).map((donor) => donor.name);
+  assert.deepEqual(order, ['Eli Abramson', 'Dovid Mizrahi', 'Shmuel Zlotnick']);
+});
+
+test('a link pointing at nobody degrades to the donor row rather than throwing', () => {
+  const donors = [donorRow({ id: 'd8', person_id: 'gone', first_name: 'Tuli', last_name: 'Fine' })];
+  const shown = resolveDonors(donors, []);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].name, 'Tuli Fine');
+  assert.equal(shown[0].fromPerson, false);
 });

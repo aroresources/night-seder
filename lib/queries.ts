@@ -2,6 +2,8 @@ import 'server-only';
 
 import { today } from '@/lib/dates';
 import type { CalendarDate } from '@/lib/dates';
+import { resolveDonor, resolveDonors } from '@/lib/donations';
+import type { DonorDetails } from '@/lib/donations';
 import { compareByName } from '@/lib/names';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BUCKET } from '@/lib/uploads';
@@ -337,12 +339,43 @@ export async function signedUrl(path: string, seconds = 3600): Promise<string | 
  * Everybody who has ever given, inactive ones included: his gifts are still
  * his, and a report over last year must still be able to name him.
  */
-export async function getDonors(): Promise<Donor[]> {
+export async function getDonors(): Promise<DonorDetails[]> {
   const supabase = await supabaseServer();
-  const donors = unwrap(await supabase.from('donors').select('*'));
-  // Same rule as people: ordered by surname, with an organisation filed under
-  // its own name because that is where somebody would look for it.
-  return donors.sort(compareByName);
+  const [donors, people] = await Promise.all([
+    supabase.from('donors').select('*'),
+    getPeople(),
+  ]);
+  // Resolved against the men first, so a donor who is one of them is listed
+  // under the name his person record gives him. Ordered by surname after
+  // that, with an organisation filed under its own name because that is
+  // where somebody would look for it.
+  return resolveDonors(unwrap(donors), people);
+}
+
+/**
+ * One donor, both ways: the row as stored, for the form that edits it, and
+ * the same donor resolved against his person record, for everything that
+ * shows him.
+ */
+export async function getDonorDetail(
+  id: string,
+): Promise<{ donor: Donor; details: DonorDetails; person: Person | null } | null> {
+  const donor = await getDonor(id);
+  if (!donor) return null;
+  const person = donor.person_id ? await getPerson(donor.person_id) : null;
+  return { donor, details: resolveDonor(donor, person), person };
+}
+
+/** The donor record of one of the men, if he has one. */
+export async function getDonorForPerson(personId: string): Promise<Donor | null> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase
+    .from('donors')
+    .select('*')
+    .eq('person_id', personId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 export async function getDonor(id: string): Promise<Donor | null> {

@@ -9,7 +9,8 @@ import { campaignLabel, matches, summarise, yearRange } from '@/lib/donations';
 import type { DonationFilters } from '@/lib/donations';
 import { formatCents } from '@/lib/money';
 import { donationMethodLabel, DONATION_METHODS } from '@/lib/types';
-import type { Campaign, Donation, DonationMethod, Donor } from '@/lib/types';
+import type { DonorDetails } from '@/lib/donations';
+import type { Campaign, Donation, DonationMethod } from '@/lib/types';
 
 import { useToast } from './toast';
 import { inputClasses } from './ui';
@@ -34,7 +35,7 @@ export function DonationList({
   campaigns,
 }: {
   donations: Donation[];
-  donors: Donor[];
+  donors: DonorDetails[];
   campaigns: Campaign[];
 }) {
   const [filters, setFilters] = useState<DonationFilters>({});

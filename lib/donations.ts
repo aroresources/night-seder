@@ -7,7 +7,8 @@
  */
 
 import type { CalendarDate } from './dates.ts';
-import type { Campaign, Donation, DonationMethod } from './types.ts';
+import { compareByName } from './names.ts';
+import type { Campaign, Donation, DonationMethod, Donor, Person } from './types.ts';
 
 /** "Dinner 2026", or just "Dinner" for something that runs on and on. */
 export function campaignLabel(campaign: Campaign): string {
@@ -117,4 +118,70 @@ export function summarise(donations: Donation[]): Totals {
  */
 export function yearRange(year: number): { from: CalendarDate; to: CalendarDate } {
   return { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
+/**
+ * A donor as he should be shown.
+ *
+ * A donor who is one of the men in the program takes his name and contact
+ * details from his person record, so a phone number corrected on his person
+ * page is corrected here too and the two can never drift. His own columns sit
+ * underneath as a fallback: if he is ever removed from people the link goes
+ * null and his giving history still knows whose it was.
+ *
+ * Contact details fall back field by field rather than all or nothing. A
+ * donor row may carry the posting address a receipt needs when the person
+ * record has never had one.
+ */
+export interface DonorDetails {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  notes: string | null;
+  active: boolean;
+  /** His person row, when he is one of the men. */
+  personId: string | null;
+  /** True when the name on screen came from the person record. */
+  fromPerson: boolean;
+}
+
+export function resolveDonor(donor: Donor, person: Person | null): DonorDetails {
+  return {
+    id: donor.id,
+    name: person ? person.name : donor.name,
+    email: person?.email ?? donor.email,
+    phone: person?.phone ?? donor.phone,
+    address: person?.address ?? donor.address,
+    notes: donor.notes,
+    active: donor.active,
+    personId: person ? person.id : donor.person_id,
+    fromPerson: person !== null,
+  };
+}
+
+/**
+ * Every donor, resolved and in surname order.
+ *
+ * Ordered after resolving rather than before: a linked man is listed under
+ * the name his person record gives him, so the donor list and the attendance
+ * lists read the same way round.
+ */
+export function resolveDonors(donors: Donor[], people: Person[]): DonorDetails[] {
+  const byId = new Map(people.map((person) => [person.id, person]));
+  return donors
+    .map((donor) => resolveDonor(donor, donor.person_id ? byId.get(donor.person_id) ?? null : null))
+    .sort((first, second) => compareByName(splitName(first.name), splitName(second.name)));
+}
+
+/**
+ * A display name back into parts, only so the one ordering rule applies here
+ * too. The last word is the surname, which is how the lists are read out.
+ */
+function splitName(name: string): { first_name: string | null; last_name: string } {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { first_name: null, last_name: '' };
+  if (words.length === 1) return { first_name: null, last_name: words[0] };
+  return { first_name: words.slice(0, -1).join(' '), last_name: words[words.length - 1] };
 }
