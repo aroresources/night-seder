@@ -201,3 +201,48 @@ export function resolveDonors(donors: Donor[], people: Person[]): DonorDetails[]
     .map((donor) => resolveDonor(donor, donor.person_id ? byId.get(donor.person_id) ?? null : null))
     .sort(compareByName);
 }
+
+/**
+ * Lower-cased, and with the punctuation that nicknames and titles bring
+ * turned into spaces, so `Eli “Raintree” Weiss` is three plain words and
+ * `Yossi Teichman (VP)` does not hide behind a bracket.
+ */
+function searchable(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9@]+/g, ' ')
+    .trim();
+}
+
+/**
+ * The donors worth offering for what has been typed so far.
+ *
+ * Every word typed must appear somewhere, in any order, so "weiss eli" finds
+ * Eli Weiss and so does "eli weiss". Men whose names *begin* with the words
+ * typed come first: typing "ro" should offer Rosenberg before Aron, even
+ * though both contain it.
+ *
+ * The email is searched too, which is the only way to tell two men of the
+ * same name apart when you only have the address a cheque came with.
+ *
+ * An empty query returns everybody, in the order they came in — the list is
+ * already in surname order, and re-sorting it would be a second opinion.
+ */
+export function searchDonors(donors: DonorDetails[], query: string): DonorDetails[] {
+  const words = searchable(query).split(' ').filter(Boolean);
+  if (words.length === 0) return donors;
+
+  const beginning: DonorDetails[] = [];
+  const anywhere: DonorDetails[] = [];
+
+  for (const donor of donors) {
+    const haystack = searchable(`${donor.name} ${donor.email ?? ''}`);
+    if (!words.every((word) => haystack.includes(word))) continue;
+
+    const parts = haystack.split(' ');
+    if (words.every((word) => parts.some((part) => part.startsWith(word)))) beginning.push(donor);
+    else anywhere.push(donor);
+  }
+
+  return [...beginning, ...anywhere];
+}

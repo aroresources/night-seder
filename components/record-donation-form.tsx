@@ -10,6 +10,7 @@ import { DONATION_METHODS } from '@/lib/types';
 import type { DonorDetails } from '@/lib/donations';
 import type { Campaign } from '@/lib/types';
 
+import { DonorPicker } from './donor-picker';
 import { Button, inputClasses } from './ui';
 
 /**
@@ -27,13 +28,28 @@ export function RecordDonationForm({
   donors: DonorDetails[];
   campaigns: Campaign[];
 }) {
+  const [donorId, setDonorId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+  const donorRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   const active = donors.filter((donor) => donor.active);
   const openCampaigns = campaigns.filter((campaign) => campaign.active);
+
+  /**
+   * The donor sits in a hidden input, which the browser will not check for
+   * us, so an empty one is caught here instead of reaching the server.
+   */
+  function valid(form: HTMLFormElement): boolean {
+    if (!donorId) {
+      setError('Choose who gave it.');
+      donorRef.current?.focus();
+      return false;
+    }
+    return form.reportValidity();
+  }
 
   function submit(form: HTMLFormElement, again: boolean) {
     const data = new FormData(form);
@@ -43,14 +59,13 @@ export function RecordDonationForm({
         await recordDonation(data);
         if (again) {
           // Keep date, method and purpose; clear who and how much.
-          const donor = form.elements.namedItem('donor_id') as HTMLSelectElement | null;
           const amount = form.elements.namedItem('amount') as HTMLInputElement | null;
           const reference = form.elements.namedItem('reference') as HTMLInputElement | null;
-          if (donor) donor.value = '';
+          setDonorId('');
           if (amount) amount.value = '';
           if (reference) reference.value = '';
           router.refresh();
-          donor?.focus();
+          donorRef.current?.focus();
         } else {
           router.push('/more/donations');
         }
@@ -75,24 +90,27 @@ export function RecordDonationForm({
       ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!valid(event.currentTarget)) return;
         submit(event.currentTarget, false);
       }}
       className="px-4 pt-4"
     >
       <div className="flex flex-col gap-3 rounded-xl bg-surface p-4">
-        <label className="block">
+        {/* Not a <label>: the names drop down inside this, and a label
+            that contains a list of buttons sends every tap to the box. */}
+        <div className="block">
           <span className="mb-1 block text-[13px] text-ink-secondary">Who gave it</span>
-          <select name="donor_id" required defaultValue="" className={inputClasses}>
-            <option value="" disabled>
-              Choose a donor
-            </option>
-            {active.map((donor) => (
-              <option key={donor.id} value={donor.id}>
-                {donor.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <DonorPicker
+            label="Who gave it"
+            donors={active}
+            value={donorId}
+            onChange={(id) => {
+              setDonorId(id);
+              setError(null);
+            }}
+            inputRef={donorRef}
+          />
+        </div>
 
         <div className="flex gap-3">
           <label className="min-w-0 flex-1">
@@ -169,7 +187,7 @@ export function RecordDonationForm({
             onClick={() => {
               const form = formRef.current;
               if (!form) return;
-              if (!form.reportValidity()) return;
+              if (!valid(form)) return;
               submit(form, true);
             }}
           >

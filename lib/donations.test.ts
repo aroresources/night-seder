@@ -7,9 +7,11 @@ import {
   matches,
   resolveDonor,
   resolveDonors,
+  searchDonors,
   summarise,
   yearRange,
 } from './donations.ts';
+import type { DonorDetails } from './donations.ts';
 import type { Campaign, Donation, DonationMethod, Donor, Person } from './types.ts';
 
 function gift(
@@ -277,4 +279,85 @@ test('a year with several gifts gets one chip, not several', () => {
     2026,
   );
   assert.deepEqual(years, [2026]);
+});
+
+/** A resolved donor, for the picker's search. Only the searched fields matter. */
+function details(name: string, email: string | null = null): DonorDetails {
+  const words = name.split(' ');
+  return {
+    id: name,
+    name,
+    first_name: words.length > 1 ? words[0] : null,
+    middle_name: null,
+    last_name: words[words.length - 1],
+    email,
+    phone: null,
+    address: null,
+    notes: null,
+    active: true,
+    personId: null,
+    fromPerson: false,
+  };
+}
+
+const PICKER = [
+  details('Avraham Abishour'),
+  details('Eli “Raintree” Weiss'),
+  details('Fidelity Charitable', 'grants@fidelitycharitable.org'),
+  details('Shmuel Kaufman', 'shmuel@example.com'),
+  details('Shmuel Rosenberg'),
+  details('Yossi Teichman (VP)'),
+];
+
+function found(query: string): string[] {
+  return searchDonors(PICKER, query).map((donor) => donor.name);
+}
+
+test('an empty query offers everybody, in the order they came in', () => {
+  assert.deepEqual(found(''), PICKER.map((donor) => donor.name));
+  assert.deepEqual(found('   '), PICKER.map((donor) => donor.name));
+});
+
+test('typing the start of a surname finds him', () => {
+  assert.deepEqual(found('kauf'), ['Shmuel Kaufman']);
+});
+
+test('two words match in either order', () => {
+  assert.deepEqual(found('shmuel rosen'), ['Shmuel Rosenberg']);
+  assert.deepEqual(found('rosen shmuel'), ['Shmuel Rosenberg']);
+});
+
+test('a given name shared by two men offers both', () => {
+  assert.deepEqual(found('shmuel'), ['Shmuel Kaufman', 'Shmuel Rosenberg']);
+});
+
+test('names that begin with what was typed come before names that merely contain it', () => {
+  // "man" begins Teichman's second syllable and nothing else's word, so
+  // Kaufman and Teichman both match and neither starts — order is kept.
+  // "tei" starts a word only in Teichman.
+  assert.deepEqual(found('tei'), ['Yossi Teichman (VP)']);
+  assert.deepEqual(found('man'), ['Shmuel Kaufman', 'Yossi Teichman (VP)']);
+});
+
+test('a nickname in curly quotes is searchable, and so is the name around it', () => {
+  assert.deepEqual(found('raintree'), ['Eli “Raintree” Weiss']);
+  assert.deepEqual(found('eli weiss'), ['Eli “Raintree” Weiss']);
+});
+
+test('a title in brackets does not stop the surname being found', () => {
+  assert.deepEqual(found('teichman'), ['Yossi Teichman (VP)']);
+  assert.deepEqual(found('vp'), ['Yossi Teichman (VP)']);
+});
+
+test('a fund is found by the address its grant letter came from', () => {
+  assert.deepEqual(found('fidelitycharitable.org'), ['Fidelity Charitable']);
+  assert.deepEqual(found('grants@'), ['Fidelity Charitable']);
+});
+
+test('nothing matching gives nothing, rather than everybody', () => {
+  assert.deepEqual(found('zzz'), []);
+});
+
+test('case and extra spaces make no difference', () => {
+  assert.deepEqual(found('  SHMUEL   KAUF '), ['Shmuel Kaufman']);
 });
