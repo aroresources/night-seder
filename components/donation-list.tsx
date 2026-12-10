@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { deleteDonation } from '@/app/actions/donations';
 import { formatShortDate, today } from '@/lib/dates';
-import { campaignLabel, matches, summarise, yearRange } from '@/lib/donations';
+import { campaignLabel, givingYears, matches, summarise, yearRange } from '@/lib/donations';
 import type { DonationFilters } from '@/lib/donations';
 import { formatCents } from '@/lib/money';
 import { donationMethodLabel, DONATION_METHODS } from '@/lib/types';
@@ -65,7 +65,9 @@ export function DonationList({
 
   const thisYear = Number(today().slice(0, 4));
   /** Which quick range is on, so the chip can show it. */
-  const activeYear = [thisYear, thisYear - 1].find((year) => {
+  const years = useMemo(() => givingYears(donations, thisYear), [donations, thisYear]);
+
+  const activeYear = years.find((year) => {
     const range = yearRange(year);
     return filters.from === range.from && filters.to === range.to;
   });
@@ -104,7 +106,10 @@ export function DonationList({
       ),
     ];
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    // The leading \ufeff is what tells Excel the file is UTF-8. Without it
+    // Eli “Raintree” Weiss opens as mojibake, and so does every name with an
+    // accent in it.
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -163,7 +168,7 @@ export function DonationList({
         </div>
 
         <div className="flex gap-2 overflow-x-auto">
-          {[thisYear, thisYear - 1].map((year) => (
+          {years.map((year) => (
             <button
               key={year}
               type="button"

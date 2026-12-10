@@ -113,6 +113,31 @@ export async function createCampaign(form: FormData) {
   refresh();
 }
 
+/**
+ * Removing a campaign nobody has given to.
+ *
+ * Guarded here rather than left to the database. The foreign key is
+ * "on delete set null", so deleting one that has gifts against it would
+ * quietly refile them as General and a dinner's total would disappear with
+ * no error to show for it. One nobody has given to is only a typo, and a
+ * typo you can never delete is clutter for as long as the program runs.
+ */
+export async function deleteCampaign(id: string) {
+  const supabase = await supabaseServer();
+  const { data: given, error: lookup } = await supabase
+    .from('donations')
+    .select('id')
+    .eq('campaign_id', id)
+    .limit(1);
+  if (lookup) throw new Error(lookup.message);
+  if (given && given.length > 0) {
+    throw new Error('Something has been given to it. Close it instead, which keeps every gift.');
+  }
+  const { error } = await supabase.from('campaigns').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
 export async function setCampaignActive(id: string, active: boolean) {
   const supabase = await supabaseServer();
   const { error } = await supabase.from('campaigns').update({ active }).eq('id', id);

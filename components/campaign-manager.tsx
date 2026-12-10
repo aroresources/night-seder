@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
-import { createCampaign, setCampaignActive } from '@/app/actions/donations';
+import { createCampaign, deleteCampaign, setCampaignActive } from '@/app/actions/donations';
 import { today } from '@/lib/dates';
 import { campaignLabel } from '@/lib/donations';
 import { formatCents } from '@/lib/money';
@@ -100,6 +100,36 @@ export function CampaignManager({
                       {total.count === 1 ? 'gift' : 'gifts'}
                     </p>
                   </div>
+{/* Deletable only while nobody has given to it: that one is a typo.
+                      The moment a gift lands, Close is the only way out. */}
+                  {total.count === 0 ? (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            `Delete ${campaignLabel(campaign)}? Nothing has been given to it.`,
+                          )
+                        ) {
+                          return;
+                        }
+                        startTransition(async () => {
+                          try {
+                            await deleteCampaign(campaign.id);
+                            router.refresh();
+                          } catch (problem) {
+                            setError(
+                              problem instanceof Error ? problem.message : "Couldn't delete that.",
+                            );
+                          }
+                        });
+                      }}
+                      className="shrink-0 text-[15px] text-danger"
+                    >
+                      Delete
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     disabled={pending}
@@ -123,7 +153,8 @@ export function CampaignManager({
           )}
         </div>
         <p className="px-1 pt-2 text-[13px] text-ink-secondary">
-          Closing one keeps every gift given to it and only takes it out of the pickers.
+          Closing one keeps every gift given to it and only takes it out of the pickers. One
+          nobody has given to yet can be deleted outright.
         </p>
       </section>
     </>

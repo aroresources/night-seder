@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { campaignLabel, matches, resolveDonor, resolveDonors, summarise, yearRange } from './donations.ts';
+import {
+  campaignLabel,
+  givingYears,
+  matches,
+  resolveDonor,
+  resolveDonors,
+  summarise,
+  yearRange,
+} from './donations.ts';
 import type { Campaign, Donation, DonationMethod, Donor, Person } from './types.ts';
 
 function gift(
@@ -243,4 +251,30 @@ test('a title after the surname does not drag him to the top of the list', () =>
   ];
   const order = resolveDonors(donors, people).map((donor) => donor.name);
   assert.deepEqual(order, ['Avraham Abishour', 'Yossi Teichman (VP)']);
+});
+
+test('the year chips cover every year something was given in, not just the last two', () => {
+  // A fund's grant dated ahead of the cheque is the ordinary case here, and
+  // counting back from today leaves it in the list with no chip that reaches it.
+  const years = givingYears(
+    [gift({ amount_cents: 100, date: '2027-01-05' }), gift({ amount_cents: 100, date: '2024-03-02' })],
+    2026,
+  );
+  assert.deepEqual(years, [2027, 2026, 2024]);
+});
+
+test('with nothing recorded the chips are just this year', () => {
+  assert.deepEqual(givingYears([], 2027), [2027]);
+});
+
+test('a year with several gifts gets one chip, not several', () => {
+  const years = givingYears(
+    [
+      gift({ amount_cents: 100, date: '2026-01-01' }),
+      gift({ amount_cents: 100, date: '2026-06-01' }),
+      gift({ amount_cents: 100, date: '2026-12-31' }),
+    ],
+    2026,
+  );
+  assert.deepEqual(years, [2026]);
 });

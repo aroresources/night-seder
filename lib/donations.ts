@@ -121,6 +121,20 @@ export function yearRange(year: number): { from: CalendarDate; to: CalendarDate 
 }
 
 /**
+ * The years worth offering as one-tap filters: this one, and every year
+ * something was actually given in.
+ *
+ * Taken from the gifts rather than counted back from today. A gift dated
+ * ahead — a fund's grant letter that lands before the cheque, a dinner paid
+ * for in advance — otherwise sits in the list with no chip that reaches it.
+ */
+export function givingYears(donations: Donation[], thisYear: number): number[] {
+  const years = new Set<number>([thisYear]);
+  for (const donation of donations) years.add(Number(donation.date.slice(0, 4)));
+  return [...years].sort((first, second) => second - first);
+}
+
+/**
  * A donor as he should be shown.
  *
  * A donor who is one of the men in the program takes his name and contact
