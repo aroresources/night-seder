@@ -226,3 +226,21 @@ test('a link pointing at nobody degrades to the donor row rather than throwing',
   assert.equal(shown[0].name, 'Tuli Fine');
   assert.equal(shown[0].fromPerson, false);
 });
+
+test('a title after the surname does not drag him to the top of the list', () => {
+  // Yossi Teichman (VP) is a real row. Recovering the surname from the
+  // display name makes it "(VP)", which sorts before every letter, and he
+  // appeared above Abishour. The parts are carried instead.
+  const donors = [
+    donorRow({ id: 'd9', person_id: 'p4', first_name: 'Yossi', last_name: 'Teichman' }),
+    donorRow({ id: 'd10', first_name: 'Avraham', last_name: 'Abishour' }),
+  ];
+  const people = [
+    personRow({
+      id: 'p4', name: 'Yossi Teichman (VP)',
+      first_name: 'Yossi', middle_name: null, last_name: 'Teichman (VP)',
+    } as Partial<Person> & Pick<Person, 'id' | 'name'>),
+  ];
+  const order = resolveDonors(donors, people).map((donor) => donor.name);
+  assert.deepEqual(order, ['Avraham Abishour', 'Yossi Teichman (VP)']);
+});

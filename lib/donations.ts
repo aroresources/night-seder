@@ -136,6 +136,16 @@ export function yearRange(year: number): { from: CalendarDate; to: CalendarDate 
 export interface DonorDetails {
   id: string;
   name: string;
+  /**
+   * The name in parts, for ordering — the man's own when he is linked.
+   *
+   * Carried rather than recovered from `name`: taking the last word as the
+   * surname files "Yossi Teichman (VP)" under "(" and puts him above
+   * everybody. The parts are already known here, so they are kept.
+   */
+  first_name: string | null;
+  middle_name: string | null;
+  last_name: string;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -151,6 +161,9 @@ export function resolveDonor(donor: Donor, person: Person | null): DonorDetails 
   return {
     id: donor.id,
     name: person ? person.name : donor.name,
+    first_name: person ? person.first_name : donor.first_name,
+    middle_name: person ? person.middle_name : null,
+    last_name: person ? person.last_name : donor.last_name,
     email: person?.email ?? donor.email,
     phone: person?.phone ?? donor.phone,
     address: person?.address ?? donor.address,
@@ -172,16 +185,5 @@ export function resolveDonors(donors: Donor[], people: Person[]): DonorDetails[]
   const byId = new Map(people.map((person) => [person.id, person]));
   return donors
     .map((donor) => resolveDonor(donor, donor.person_id ? byId.get(donor.person_id) ?? null : null))
-    .sort((first, second) => compareByName(splitName(first.name), splitName(second.name)));
-}
-
-/**
- * A display name back into parts, only so the one ordering rule applies here
- * too. The last word is the surname, which is how the lists are read out.
- */
-function splitName(name: string): { first_name: string | null; last_name: string } {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return { first_name: null, last_name: '' };
-  if (words.length === 1) return { first_name: null, last_name: words[0] };
-  return { first_name: words.slice(0, -1).join(' '), last_name: words[words.length - 1] };
+    .sort(compareByName);
 }
