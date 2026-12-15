@@ -11,6 +11,7 @@ import {
   hebrewDate,
   hebrewDateForNight,
   hebrewMonthYear,
+  isBirthdayOn,
   isBirthdayWeek,
   isCalendarDate,
   relativeDays,
@@ -214,4 +215,30 @@ test('a leap-day birthday gets a week every year', () => {
 test('somebody born on 1 March is not given the leap-day week', () => {
   assert.equal(isBirthdayWeek('1990-03-01', '2027-03-01'), true);
   assert.equal(isBirthdayWeek('1990-03-01', '2027-02-21'), false);
+});
+
+test('the day itself is the birthday, and the rest of its week is not', () => {
+  // 16 December 2026 is a Wednesday; its week runs Sunday 13th to Shabbos 19th.
+  assert.equal(isBirthdayOn('1994-12-16', '2026-12-16'), true, 'the day');
+  assert.equal(isBirthdayOn('1994-12-16', '2026-12-15'), false, 'the day before');
+  assert.equal(isBirthdayOn('1994-12-16', '2026-12-17'), false, 'the day after');
+  // The cake is still up on all three, which is the difference.
+  assert.equal(isBirthdayWeek('1994-12-16', '2026-12-17'), true);
+});
+
+test('the year he was born makes no difference to whether today is the day', () => {
+  assert.equal(isBirthdayOn('1952-07-04', '2027-07-04'), true);
+  assert.equal(isBirthdayOn('2009-07-04', '2027-07-04'), true);
+});
+
+test('a leap-day birthday falls on 1 March in a common year, and on the day itself in a leap year', () => {
+  assert.equal(isBirthdayOn('1988-02-29', '2027-03-01'), true, 'common year');
+  assert.equal(isBirthdayOn('1988-02-29', '2027-02-28'), false, 'not the 28th');
+  assert.equal(isBirthdayOn('1988-02-29', '2028-02-29'), true, 'leap year');
+  assert.equal(isBirthdayOn('1988-02-29', '2028-03-01'), false, 'not twice in a leap year');
+});
+
+test('1 March is nobody else’s birthday by accident', () => {
+  assert.equal(isBirthdayOn('1990-03-01', '2027-03-01'), true);
+  assert.equal(isBirthdayOn('1990-03-02', '2027-03-01'), false);
 });

@@ -254,19 +254,27 @@ function isLeapYear(year: number): boolean {
  * already uses, so a man born on a leap day still gets his week every year.
  */
 export function isBirthdayWeek(birthday: CalendarDate, onDate: CalendarDate): boolean {
-  const monthDay = birthday.slice(5);
   const start = startOfWeek(onDate);
-
   for (let i = 0; i < 7; i++) {
-    const day = addDays(start, i);
-    if (day.slice(5) === monthDay) return true;
-    if (
-      monthDay === '02-29' &&
-      day.slice(5) === '03-01' &&
-      !isLeapYear(Number(day.slice(0, 4)))
-    ) {
-      return true;
-    }
+    if (isBirthdayOn(birthday, addDays(start, i))) return true;
   }
   return false;
+}
+
+/**
+ * Is this the day itself?
+ *
+ * The cake sits on a man's row all week, which is what makes it useful on a
+ * programme that doesn't run every night — but it also means that by Thursday
+ * you can't tell whether to say mazel tov today or whether you already missed
+ * it. This is the one day.
+ *
+ * A 29 February birthday falls on 1 March in a common year, the same
+ * convention `ageOn` and the week use.
+ */
+export function isBirthdayOn(birthday: CalendarDate, onDate: CalendarDate): boolean {
+  const monthDay = birthday.slice(5);
+  const day = onDate.slice(5);
+  if (day === monthDay) return true;
+  return monthDay === '02-29' && day === '03-01' && !isLeapYear(Number(onDate.slice(0, 4)));
 }

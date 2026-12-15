@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { isBirthdayWeek } from '@/lib/dates';
+import { isBirthdayOn, isBirthdayWeek } from '@/lib/dates';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import type { AttendanceTable, Group, Role } from '@/lib/types';
 import { useToast } from './toast';
@@ -121,6 +122,43 @@ export function AttendanceBoard({
   const [cakesOnly, setCakesOnly] = useState(false);
   const view = useSyncExternalStore(subscribeToView, readView, serverView);
   const queues = useRef(new Map<string, Promise<unknown>>());
+  const router = useRouter();
+
+  /*
+   * Holding a name opens his page.
+   *
+   * Tapping is already spoken for — it is the whole point of this screen —
+   * so the way through to a man's details is a press that lasts, or a
+   * right-click where there is a mouse. `held` stops the tap that ends the
+   * press from also marking him here on the way out.
+   */
+  const holdTimer = useRef<number | null>(null);
+  const held = useRef(false);
+
+  function cancelHold() {
+    if (holdTimer.current !== null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  }
+
+  // Leaving the screen with a finger down should not navigate afterwards.
+  useEffect(() => cancelHold, []);
+
+  function openPerson(personId: string) {
+    cancelHold();
+    held.current = true;
+    // A small buzz where the device has one, so a press that worked feels
+    // different from one that didn't. Absent on iOS, which is no loss.
+    navigator.vibrate?.(10);
+    router.push(`/more/people/${personId}`);
+  }
+
+  function startHold(personId: string) {
+    cancelHold();
+    held.current = false;
+    holdTimer.current = window.setTimeout(() => openPerson(personId), 500);
+  }
 
   const needle = search.trim().toLowerCase();
 
@@ -363,22 +401,63 @@ export function AttendanceBoard({
                     <button
                       key={person.id}
                       type="button"
-                      onClick={() => setPresence(person.id, !isPresent)}
+                      onClick={() => {
+                        // The press already did something. Let go without
+                        // also marking him here.
+                        if (held.current) {
+                          held.current = false;
+                          return;
+                        }
+                        setPresence(person.id, !isPresent);
+                      }}
+                      onPointerDown={(event) => {
+                        if (event.pointerType !== 'mouse') startHold(person.id);
+                      }}
+                      onPointerUp={cancelHold}
+                      onPointerLeave={cancelHold}
+                      onPointerCancel={cancelHold}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        openPerson(person.id);
+                      }}
                       aria-pressed={isPresent}
-                      className={`flex min-h-[3.25rem] w-full items-center gap-3 px-4 py-2 text-left text-[17px] ${
+                      // select-none and the callout rule stop iOS answering a
+                      // long press with a magnifier and a Copy menu.
+                      className={`flex min-h-[3.25rem] w-full select-none items-center gap-3 px-4 py-2 text-left text-[17px] [-webkit-touch-callout:none] ${
                         isPresent
                           ? 'bg-accent text-on-accent'
                           : 'bg-surface text-ink active:bg-surface-pressed'
                       }`}
                     >
-                      <span className="min-w-0 flex-1 truncate">{person.name}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {person.name}
+                        {person.birthday && isBirthdayOn(person.birthday, date) ? (
+                          // The cake alone is a whole week. This is the day
+                          // itself, which is the day to say something.
+                          <span
+                            className={`block text-[13px] font-medium ${
+                              isPresent ? 'text-on-accent/80' : 'text-ink-secondary'
+                            }`}
+                          >
+                            Birthday today
+                          </span>
+                        ) : null}
+                      </span>
                       {person.birthday && isBirthdayWeek(person.birthday, date) ? (
                         // Outside the truncating span: on a long name the cake
                         // is the part you would lose, and it is the point.
                         <span
                           role="img"
-                          aria-label="Birthday this week"
-                          title="Birthday this week"
+                          // On the day itself the line under his name already
+                          // says so; the cake would only say it twice.
+                          aria-label={
+                            isBirthdayOn(person.birthday, date) ? '' : 'Birthday this week'
+                          }
+                          title={
+                            isBirthdayOn(person.birthday, date)
+                              ? 'Birthday today'
+                              : 'Birthday this week'
+                          }
                           className="shrink-0 text-[17px]"
                         >
                           🎂
@@ -404,6 +483,12 @@ export function AttendanceBoard({
             </section>
           );
         })}
+        {/* Nobody discovers a press that lasts on their own. */}
+        {shown.length > 0 ? (
+          <p className="px-5 pt-4 text-[13px] text-ink-tertiary">
+            Tap a name to mark him here. Hold it — or right-click — to open his page.
+          </p>
+        ) : null}
       </div>
 
       <div className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 border-t border-hairline bg-canvas/95 backdrop-blur">
