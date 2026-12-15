@@ -31,6 +31,26 @@ import {
   signedUrl,
 } from '@/lib/queries';
 
+/** What the screens an attendance board lives on are called. */
+const BOARDS: Record<string, string> = { '/': 'Tonight', '/morning': 'Morning' };
+
+/**
+ * Where the back arrow goes.
+ *
+ * Holding a name on Tonight opens this page, and the way back has to be the
+ * screen you came from. Only an in-app path is accepted — never an absolute
+ * or protocol-relative URL — so the parameter cannot be used to point the
+ * arrow off the site.
+ */
+function backTo(from: string | string[] | undefined): { href: string; label: string } {
+  const value = typeof from === 'string' ? from : null;
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return { href: '/more/people', label: 'People' };
+  }
+  const label = BOARDS[value.split('?')[0]];
+  return label ? { href: value, label } : { href: '/more/people', label: 'People' };
+}
+
 export default async function PersonPage(props: PageProps<'/more/people/[id]'>) {
   const { id } = await props.params;
   const now = today();
@@ -144,7 +164,7 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
         ]
           .filter(Boolean)
           .join(' · ')}
-        back={{ href: '/more/people', label: 'People' }}
+        back={backTo((await props.searchParams).from)}
         action={
           <Link href={`/more/people/${id}/edit`} className="text-[17px] text-accent">
             Edit

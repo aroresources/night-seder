@@ -151,7 +151,11 @@ export function AttendanceBoard({
     // A small buzz where the device has one, so a press that worked feels
     // different from one that didn't. Absent on iOS, which is no loss.
     navigator.vibrate?.(10);
-    router.push(`/more/people/${personId}`);
+    // Where to come back to, so the arrow at the top of his page returns to
+    // the night you were taking, on the date you were looking at, rather
+    // than dropping you in the People list you were never in.
+    const from = `${window.location.pathname}${window.location.search}`;
+    router.push(`/more/people/${personId}?from=${encodeURIComponent(from)}`);
   }
 
   function startHold(personId: string) {
