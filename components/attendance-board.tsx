@@ -411,6 +411,10 @@ export function AttendanceBoard({
                         setPresence(person.id, !isPresent);
                       }}
                       onPointerDown={(event) => {
+                        // Cleared on every press, including a mouse one: a
+                        // right-click sets it and no click ever comes to
+                        // clear it, which would swallow the next real tap.
+                        held.current = false;
                         if (event.pointerType !== 'mouse') startHold(person.id);
                       }}
                       onPointerUp={cancelHold}
