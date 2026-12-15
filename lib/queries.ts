@@ -2,13 +2,18 @@ import 'server-only';
 
 import { today } from '@/lib/dates';
 import type { CalendarDate } from '@/lib/dates';
+import { resolveDonor, resolveDonors } from '@/lib/donations';
+import type { DonorDetails } from '@/lib/donations';
 import { compareByName } from '@/lib/names';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BUCKET } from '@/lib/uploads';
 import type {
   Attendance,
   AttendanceTable,
+  Campaign,
   Correspondence,
+  Donation,
+  Donor,
   DafDayOff,
   Group,
   Message,
@@ -326,4 +331,81 @@ export async function signedUrl(path: string, seconds = 3600): Promise<string | 
   const supabase = await supabaseServer();
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
+}
+
+// Donations ------------------------------------------------------------
+
+/**
+ * Everybody who has ever given, inactive ones included: his gifts are still
+ * his, and a report over last year must still be able to name him.
+ */
+export async function getDonors(): Promise<DonorDetails[]> {
+  const supabase = await supabaseServer();
+  const [donors, people] = await Promise.all([
+    supabase.from('donors').select('*'),
+    getPeople(),
+  ]);
+  // Resolved against the men first, so a donor who is one of them is listed
+  // under the name his person record gives him. Ordered by surname after
+  // that, with an organisation filed under its own name because that is
+  // where somebody would look for it.
+  return resolveDonors(unwrap(donors), people);
+}
+
+/**
+ * One donor, both ways: the row as stored, for the form that edits it, and
+ * the same donor resolved against his person record, for everything that
+ * shows him.
+ */
+export async function getDonorDetail(
+  id: string,
+): Promise<{ donor: Donor; details: DonorDetails; person: Person | null } | null> {
+  const donor = await getDonor(id);
+  if (!donor) return null;
+  const person = donor.person_id ? await getPerson(donor.person_id) : null;
+  return { donor, details: resolveDonor(donor, person), person };
+}
+
+/** The donor record of one of the men, if he has one. */
+export async function getDonorForPerson(personId: string): Promise<Donor | null> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase
+    .from('donors')
+    .select('*')
+    .eq('person_id', personId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getDonor(id: string): Promise<Donor | null> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.from('donors').select('*').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getCampaigns(): Promise<Campaign[]> {
+  const supabase = await supabaseServer();
+  const campaigns = unwrap(await supabase.from('campaigns').select('*'));
+  // Newest year first, then by name: this year's dinner is the one being
+  // asked about, last year's is history.
+  return campaigns.sort(
+    (first, second) => (second.year ?? 0) - (first.year ?? 0) || first.name.localeCompare(second.name),
+  );
+}
+
+/**
+ * Every donation, newest first, or one donor's.
+ *
+ * Paged like the other reads, so a year of giving cannot come back silently
+ * short of what is really there.
+ */
+export async function getDonations(donorId?: string): Promise<Donation[]> {
+  const supabase = await supabaseServer();
+  return page<Donation>((from, to) => {
+    let query = supabase.from('donations').select('*');
+    if (donorId) query = query.eq('donor_id', donorId);
+    return query.order('date', { ascending: false }).range(from, to);
+  });
 }

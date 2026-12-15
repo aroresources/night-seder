@@ -13,7 +13,12 @@
  */
 export interface NameParts {
   first_name: string | null;
-  middle_name: string | null;
+  /**
+   * Optional because not everything with a name has one. A donor is a first
+   * name and a surname; the sort key never looked at the middle name anyway,
+   * so sharing the ordering rule costs nothing.
+   */
+  middle_name?: string | null;
   last_name: string;
 }
 
