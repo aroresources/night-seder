@@ -9,6 +9,24 @@ import { addDays, formatHeaderDate, type CalendarDate } from '@/lib/dates';
  * date itself is a real `<input type="date">` sitting invisibly on top of the
  * label, which is what opens the native picker on iOS.
  */
+
+/**
+ * Open the calendar.
+ *
+ * Tapping anywhere on a date input opens the picker on a phone, which is why
+ * the invisible input was enough there. A desktop browser opens it only from
+ * the little calendar icon at the right-hand end — and that icon is invisible
+ * here, so clicking the date did nothing at all. Asking for the picker
+ * outright is what makes the whole date clickable on both.
+ */
+function openPicker(input: HTMLInputElement) {
+  try {
+    input.showPicker();
+  } catch {
+    // Older browser, or the click did not count as a gesture. The arrows
+    // either side still move the date.
+  }
+}
 export function DateHeader({
   date,
   subtitle,
@@ -48,6 +66,13 @@ export function DateHeader({
             value={date}
             onChange={(event) => {
               if (event.target.value) go(event.target.value);
+            }}
+            onClick={(event) => openPicker(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                openPicker(event.currentTarget);
+              }
             }}
             aria-label="Pick a date"
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
