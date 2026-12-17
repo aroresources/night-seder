@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -94,6 +95,7 @@ export function AttendanceBoard({
   topicGroups = [],
   groupsByPerson = {},
   initialPresent,
+  pasteHref,
 }: {
   table: AttendanceTable;
   date: string;
@@ -105,6 +107,8 @@ export function AttendanceBoard({
   /** Person id -> the topic groups he is in. */
   groupsByPerson?: Record<string, string[]>;
   initialPresent: string[];
+  /** Where "Paste a list" goes, carrying this date and this programme. */
+  pasteHref?: string;
 }) {
   const toast = useToast();
   const [present, setPresent] = useState<ReadonlySet<string>>(() => new Set(initialPresent));
@@ -311,6 +315,15 @@ export function AttendanceBoard({
         >
           {pending !== null ? `Not here yet · ${stillMissing}` : 'Not here yet'}
         </button>
+
+        {pasteHref ? (
+          <Link
+            href={pasteHref}
+            className="flex min-h-[2.25rem] shrink-0 items-center rounded-full bg-surface px-3 text-[15px] text-ink-secondary"
+          >
+            Paste a list
+          </Link>
+        ) : null}
 
         {/* Hidden rather than disabled on a week with no birthdays: a chip
             that is always there and nearly always empty stops being read. */}

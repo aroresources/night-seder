@@ -114,6 +114,7 @@ export default async function MorningPage(props: PageProps<'/morning'>) {
             topicGroups={topicGroups}
             groupsByPerson={Object.fromEntries(membership)}
             initialPresent={attendance.map((row) => row.person_id)}
+            pasteHref={`/paste?date=${date}&event=${program.value}`}
           />
         )}
 

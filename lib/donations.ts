@@ -7,7 +7,7 @@
  */
 
 import type { CalendarDate } from './dates.ts';
-import { compareByName } from './names.ts';
+import { compareByName, nameWords } from './names.ts';
 import type { Campaign, Donation, DonationMethod, Donor, Person } from './types.ts';
 
 /** "Dinner 2026", or just "Dinner" for something that runs on and on. */
@@ -202,17 +202,6 @@ export function resolveDonors(donors: Donor[], people: Person[]): DonorDetails[]
     .sort(compareByName);
 }
 
-/**
- * Lower-cased, and with the punctuation that nicknames and titles bring
- * turned into spaces, so `Eli “Raintree” Weiss` is three plain words and
- * `Yossi Teichman (VP)` does not hide behind a bracket.
- */
-function searchable(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9@]+/g, ' ')
-    .trim();
-}
 
 /**
  * The donors worth offering for what has been typed so far.
@@ -229,17 +218,17 @@ function searchable(text: string): string {
  * already in surname order, and re-sorting it would be a second opinion.
  */
 export function searchDonors(donors: DonorDetails[], query: string): DonorDetails[] {
-  const words = searchable(query).split(' ').filter(Boolean);
+  const words = nameWords(query);
   if (words.length === 0) return donors;
 
   const beginning: DonorDetails[] = [];
   const anywhere: DonorDetails[] = [];
 
   for (const donor of donors) {
-    const haystack = searchable(`${donor.name} ${donor.email ?? ''}`);
+    const parts = nameWords(`${donor.name} ${donor.email ?? ''}`);
+    const haystack = parts.join(' ');
     if (!words.every((word) => haystack.includes(word))) continue;
 
-    const parts = haystack.split(' ');
     if (words.every((word) => parts.some((part) => part.startsWith(word)))) beginning.push(donor);
     else anywhere.push(donor);
   }

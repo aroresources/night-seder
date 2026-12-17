@@ -72,3 +72,20 @@ export function nameSortKey(parts: NameParts): string {
 export function compareByName(a: NameParts, b: NameParts): number {
   return nameSortKey(a).localeCompare(nameSortKey(b));
 }
+
+/**
+ * A name broken into lower-case words, with the punctuation that nicknames,
+ * titles and list markers bring thrown away.
+ *
+ * `Eli “Raintree” Weiss` becomes three plain words and `Yossi Teichman (VP)`
+ * three more, so neither hides behind a bracket when a name is searched for
+ * or matched against a pasted list.
+ */
+export function nameWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9@]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+}

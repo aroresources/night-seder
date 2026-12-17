@@ -193,6 +193,7 @@ export default async function TonightPage(props: PageProps<'/'>) {
             topicGroups={topicGroups}
             groupsByPerson={Object.fromEntries(membership)}
             initialPresent={attendance.map((row) => row.person_id)}
+            pasteHref={`/paste?date=${date}`}
           />
         )}
       </div>
