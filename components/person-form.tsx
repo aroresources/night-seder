@@ -234,6 +234,26 @@ export function PersonForm({
             <span className="text-[17px]">Gets paid</span>
           </label>
 
+          {/* Shown only once he is unticked. While he is still paid there is
+              no end to show, and the database clears it anyway; the day the
+              tick comes off it stamps today, and this is where that date can
+              be put right if the tick came off late. */}
+          {person && !person.gets_paid ? (
+            <label className="block px-4 py-2.5">
+              <span className="mb-1 block text-[13px] text-ink-secondary">Paid until</span>
+              <input
+                type="date"
+                name="paid_until"
+                defaultValue={person.paid_until ?? ''}
+                className={inputClasses}
+              />
+              <span className="mt-1 block text-[13px] text-ink-tertiary">
+                The day the paying stopped. Periods up to this date still list him; later
+                ones do not. Blank leaves him off every period.
+              </span>
+            </label>
+          ) : null}
+
           <label className="block px-4 py-2.5">
             <span className="mb-1 block text-[13px] text-ink-secondary">
               Usual monthly amount (optional)

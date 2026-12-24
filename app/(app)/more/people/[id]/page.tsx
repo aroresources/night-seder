@@ -252,6 +252,14 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
               </Link>
             </Row>
           ) : null}
+          {!person.gets_paid && person.paid_until ? (
+            <Row>
+              <span className="flex-1 text-[15px]">Paid until</span>
+              <span className="text-[15px] text-ink-secondary">
+                {formatShortDate(person.paid_until)}
+              </span>
+            </Row>
+          ) : null}
           {myGroups.length > 0 ? (
             <Row>
               <span className="flex-1 text-[15px]">Groups</span>

@@ -89,6 +89,14 @@ export type Person = {
   snoozed_until: CalendarDate | null;
   /** Some of the men are paid; this is the checkbox on his page. */
   gets_paid: boolean;
+  /**
+   * The day he stopped being paid, stamped by the database when the tick
+   * comes off. Null while he is still paid.
+   *
+   * It is what keeps him on the months he was owed for after the tick is
+   * taken off: a period that starts on or before this date still lists him.
+   */
+  paid_until: CalendarDate | null;
   /** What he usually gets for a month. A single payment can be more or less. */
   monthly_amount_cents: number | null;
   /**

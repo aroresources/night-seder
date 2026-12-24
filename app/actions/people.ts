@@ -152,6 +152,9 @@ export async function updatePerson(id: string, form: FormData) {
       in_misc: checkbox(form, 'in_misc'),
       start_date: optionalDate(form, 'start_date') ?? today(),
       gets_paid: checkbox(form, 'gets_paid'),
+      // Ignored by the database while he is still ticked, and stamped for
+      // you the day the tick comes off; this is for correcting it after.
+      paid_until: optionalDate(form, 'paid_until'),
       monthly_amount_cents: monthlyAmount(form),
       usual_payment_method: usualPaymentMethod(form),
     })
