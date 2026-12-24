@@ -93,6 +93,25 @@ export function withinWindow(
   return true;
 }
 
+/**
+ * Did a window — either end open — cover any part of a range?
+ *
+ * `withinWindow` asks about one day; this asks about a stretch of them, which
+ * is the question a payment period asks: was he here for any part of the month
+ * being paid for. A man who left on the 3rd was here for two days of it and
+ * still belongs on the list.
+ */
+export function overlapsRange(
+  start: CalendarDate | null,
+  end: CalendarDate | null,
+  from: CalendarDate,
+  to: CalendarDate,
+): boolean {
+  if (start && start > to) return false;
+  if (end && end < from) return false;
+  return true;
+}
+
 export function minDate(a: CalendarDate, b: CalendarDate): CalendarDate {
   return a <= b ? a : b;
 }

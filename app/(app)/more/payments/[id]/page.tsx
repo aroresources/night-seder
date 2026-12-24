@@ -10,10 +10,17 @@ import {
   personStats,
   type AttendanceRow,
 } from '@/lib/attendance';
-import { formatDateRange } from '@/lib/dates';
+import { formatDateRange, overlapsRange } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { getAllAttendance, getPaymentPeriod, getPayments, getPeople } from '@/lib/queries';
+import {
+  getAllAttendance,
+  getPaymentExclusions,
+  getPaymentPeriod,
+  getPayments,
+  getPeople,
+} from '@/lib/queries';
 import { MORNING_PROGRAMS } from '@/lib/types';
+import type { Person } from '@/lib/types';
 
 /**
  * The programmes a percentage means anything for.
@@ -33,10 +40,11 @@ const SCHEDULED = [
 export default async function PaymentPeriodPage(props: PageProps<'/more/payments/[id]'>) {
   const { id } = await props.params;
 
-  const [period, payments, people] = await Promise.all([
+  const [period, payments, people, exclusions] = await Promise.all([
     getPaymentPeriod(id),
     getPayments(id),
     getPeople(),
+    getPaymentExclusions(id),
   ]);
   if (!period) notFound();
 
@@ -57,12 +65,26 @@ export default async function PaymentPeriodPage(props: PageProps<'/more/payments
     };
   });
 
-  // Anyone who gets paid, plus anyone already paid in this period even if the
-  // checkbox has since come off — the money still happened.
   const paidIds = new Set(payments.map((payment) => payment.person_id));
-  const rows: PaymentPersonRow[] = people
-    .filter((person) => person.gets_paid || paidIds.has(person.id))
-    .map((person) => {
+  const leftOut = new Set(exclusions.map((exclusion) => exclusion.person_id));
+
+  /**
+   * Whether this man belongs on this period's list at all.
+   *
+   * Anyone who gets paid and was here for any part of it — a man who left on
+   * the third was here for two days of it and is still owed for them, while a
+   * man who left in the summer has no business on December's list making the
+   * total look short.
+   *
+   * Being paid in this period always counts, even if the arrangement has
+   * since ended: the money happened, and a total that hides it is wrong.
+   */
+  const onTheList = (person: Person) =>
+    paidIds.has(person.id) ||
+    (person.gets_paid &&
+      overlapsRange(person.start_date, person.end_date, period.start_date, period.end_date));
+
+  const toRow = (person: Person): PaymentPersonRow => {
       const theirs = payments
         .filter((payment) => payment.person_id === person.id)
         .sort((a, b) => (a.date_paid < b.date_paid ? 1 : a.date_paid > b.date_paid ? -1 : 0));
@@ -90,7 +112,17 @@ export default async function PaymentPeriodPage(props: PageProps<'/more/payments
         paidCents: theirs.reduce((sum, payment) => sum + payment.amount_cents, 0),
         payments: theirs,
       };
-    });
+  };
+
+  const rows: PaymentPersonRow[] = people
+    .filter((person) => onTheList(person) && !leftOut.has(person.id))
+    .map(toRow);
+
+  // Shown whether or not he would otherwise be on the list, so that leaving
+  // him out is always something you can see and undo.
+  const excluded: PaymentPersonRow[] = people
+    .filter((person) => leftOut.has(person.id))
+    .map(toRow);
 
   const totalPaid = rows.reduce((sum, row) => sum + row.paidCents, 0);
   const totalExpected = rows.reduce((sum, row) => sum + (row.expectedCents ?? 0), 0);
@@ -108,7 +140,7 @@ export default async function PaymentPeriodPage(props: PageProps<'/more/payments
       />
 
       <div className="mx-auto w-full max-w-[480px] pb-tabbar">
-        <PaymentBoard periodId={id} rows={rows} />
+        <PaymentBoard periodId={id} rows={rows} excluded={excluded} />
 
         <section className="px-4">
           <h2 className="px-1 pt-5 pb-2 text-[13px] font-medium text-ink-secondary">

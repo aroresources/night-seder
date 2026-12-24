@@ -3,7 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
-import { deletePayment, recordPayment, updatePayment } from '@/app/actions/payments';
+import {
+  deletePayment,
+  excludeFromPeriod,
+  includeInPeriod,
+  recordPayment,
+  updatePayment,
+} from '@/app/actions/payments';
 import { formatShortDate, today } from '@/lib/dates';
 import { centsToInput, formatCents } from '@/lib/money';
 import {
@@ -39,11 +45,14 @@ export interface PaymentPersonRow {
 export function PaymentBoard({
   periodId,
   rows,
+  excluded = [],
 }: {
   periodId: string;
   rows: PaymentPersonRow[];
+  /** Men left out of this period in particular. Usually none. */
+  excluded?: PaymentPersonRow[];
 }) {
-  if (rows.length === 0) {
+  if (rows.length === 0 && excluded.length === 0) {
     return (
       <p className="px-5 py-8 text-center text-[15px] text-ink-secondary">
         Nobody is marked as getting paid yet. Tick &ldquo;Gets paid&rdquo; on a person under
@@ -59,7 +68,62 @@ export function PaymentBoard({
     <>
       <Section title={`Not paid yet (${unpaid.length})`} rows={unpaid} periodId={periodId} />
       <Section title={`Paid (${paid.length})`} rows={paid} periodId={periodId} />
+      {excluded.length > 0 ? (
+        <ExcludedSection rows={excluded} periodId={periodId} />
+      ) : null}
     </>
+  );
+}
+
+/**
+ * The men left out of this period.
+ *
+ * Kept on screen rather than simply vanishing: an exception you cannot see is
+ * one you cannot undo, and next month somebody would be wondering where he
+ * went. Nothing here counts towards the totals.
+ */
+function ExcludedSection({ rows, periodId }: { rows: PaymentPersonRow[]; periodId: string }) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const toast = useToast();
+
+  function putBack(personId: string) {
+    startTransition(async () => {
+      try {
+        await includeInPeriod(periodId, personId);
+        router.refresh();
+      } catch {
+        toast("Couldn't put him back.");
+      }
+    });
+  }
+
+  return (
+    <section className="px-4">
+      <h2 className="px-1 pt-5 pb-2 text-[13px] font-medium text-ink-secondary">
+        Not this period ({rows.length})
+      </h2>
+      <div className="divide-hairline overflow-hidden rounded-xl bg-surface">
+        {rows.map((row) => (
+          <div key={row.id} className="flex min-h-[2.75rem] items-center gap-3 px-4 py-2.5">
+            <span className="min-w-0 flex-1 truncate text-[17px] text-ink-tertiary">
+              {row.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => putBack(row.id)}
+              disabled={pending}
+              className="shrink-0 text-[15px] text-accent"
+            >
+              Put back
+            </button>
+          </div>
+        ))}
+      </div>
+      <p className="px-1 pt-2 text-[13px] text-ink-secondary">
+        Left out of this period only. They still get paid in every other one.
+      </p>
+    </section>
   );
 }
 
@@ -102,6 +166,17 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
         router.refresh();
       } catch {
         toast("Couldn't delete that payment.");
+      }
+    });
+  }
+
+  function leaveOut() {
+    startTransition(async () => {
+      try {
+        await excludeFromPeriod(periodId, row.id);
+        router.refresh();
+      } catch (error) {
+        toast(error instanceof Error ? error.message : "Couldn't leave him out.");
       }
     });
   }
@@ -194,13 +269,28 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
           onDone={() => setAdding(false)}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-2 min-h-[2.75rem] text-[15px] text-accent"
-        >
-          {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
-        </button>
+        <div className="mt-2 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="min-h-[2.75rem] text-[15px] text-accent"
+          >
+            {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
+          </button>
+
+          {/* Only while nothing has been paid him: once money has changed
+              hands the row is a record of it, not a list entry to remove. */}
+          {row.payments.length === 0 ? (
+            <button
+              type="button"
+              onClick={leaveOut}
+              disabled={pending}
+              className="min-h-[2.75rem] text-[15px] text-ink-secondary"
+            >
+              Not this period
+            </button>
+          ) : null}
+        </div>
       )}
     </div>
   );

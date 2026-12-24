@@ -12,6 +12,7 @@ import {
   hebrewDateForNight,
   hebrewMonthYear,
   isBirthdayOn,
+  overlapsRange,
   isBirthdayWeek,
   isCalendarDate,
   relativeDays,
@@ -241,4 +242,43 @@ test('a leap-day birthday falls on 1 March in a common year, and on the day itse
 test('1 March is nobody else’s birthday by accident', () => {
   assert.equal(isBirthdayOn('1990-03-01', '2027-03-01'), true);
   assert.equal(isBirthdayOn('1990-03-02', '2027-03-01'), false);
+});
+
+// Who belongs on a payment period's list: was he here for any part of it.
+const PERIOD = { from: '2026-12-01', to: '2026-12-31' } as const;
+
+function covers(start: string | null, end: string | null): boolean {
+  return overlapsRange(start, end, PERIOD.from, PERIOD.to);
+}
+
+test('a man here the whole month is on the list', () => {
+  assert.equal(covers('2020-01-01', null), true);
+});
+
+test('one day inside the period is enough, at either end', () => {
+  assert.equal(covers('2020-01-01', '2026-12-01'), true, 'left on the first');
+  assert.equal(covers('2026-12-31', null), true, 'joined on the last');
+});
+
+test('a man who left before it started is not on the list', () => {
+  assert.equal(covers('2020-01-01', '2026-11-30'), false);
+});
+
+test('a man who joined after it ended is not on the list', () => {
+  assert.equal(covers('2027-01-01', null), false);
+});
+
+test('a window entirely inside the period counts', () => {
+  assert.equal(covers('2026-12-10', '2026-12-12'), true);
+});
+
+test('an open window on either side still counts', () => {
+  assert.equal(covers(null, null), true, 'nothing recorded either end');
+  assert.equal(covers(null, '2026-12-05'), true, 'left during it');
+  assert.equal(covers(null, '2026-11-05'), false, 'left before it');
+});
+
+test('a one-day period is treated no differently', () => {
+  assert.equal(overlapsRange('2026-12-17', null, '2026-12-17', '2026-12-17'), true);
+  assert.equal(overlapsRange('2026-12-18', null, '2026-12-17', '2026-12-17'), false);
 });

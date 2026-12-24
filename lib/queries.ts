@@ -22,6 +22,7 @@ import type {
   Pair,
   PairMember,
   Payment,
+  PaymentExclusion,
   PaymentPeriod,
   Person,
   Settings,
@@ -297,6 +298,14 @@ export async function getPayments(periodId?: string): Promise<Payment[]> {
     if (periodId) query = query.eq('period_id', periodId);
     return query.order('date_paid', { ascending: false }).range(from, to);
   });
+}
+
+/** The men left out of one period. Usually none. */
+export async function getPaymentExclusions(periodId: string): Promise<PaymentExclusion[]> {
+  const supabase = await supabaseServer();
+  return unwrap(
+    await supabase.from('payment_exclusions').select('*').eq('period_id', periodId),
+  );
 }
 
 export async function getCorrespondence(personId?: string): Promise<Correspondence[]> {

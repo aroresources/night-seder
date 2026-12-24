@@ -367,6 +367,17 @@ type TableDef<
   Relationships: [];
 };
 
+/**
+ * One man left out of one payment period: the exception to `gets_paid`,
+ * which is the standing arrangement.
+ */
+export type PaymentExclusion = {
+  id: string;
+  created_at: string;
+  period_id: string;
+  person_id: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -390,6 +401,7 @@ export type Database = {
       sms_signups: TableDef<SmsSignup, 'last_name' | 'phone' | 'consent_text'>;
       payment_periods: TableDef<PaymentPeriod, 'name' | 'start_date' | 'end_date'>;
       payments: TableDef<Payment, 'period_id' | 'person_id' | 'amount_cents' | 'method'>;
+      payment_exclusions: TableDef<PaymentExclusion, 'period_id' | 'person_id'>;
       donors: TableDef<Donor, 'last_name', 'name'>;
 
       campaigns: TableDef<Campaign, 'name'>;

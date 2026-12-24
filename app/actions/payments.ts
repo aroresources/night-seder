@@ -129,3 +129,51 @@ export async function deletePayment(id: string) {
   if (error) throw new Error(error.message);
   refresh();
 }
+
+// Not this period --------------------------------------------------------
+
+/**
+ * Leave one man out of one period.
+ *
+ * "Gets paid" on his page is the standing arrangement; this is the exception
+ * to it, and it touches nothing else — not the arrangement, not any other
+ * period.
+ *
+ * Refused once money has changed hands, because the row on the screen is
+ * then a record of a payment that actually happened. Delete the payment
+ * first if it was recorded by mistake.
+ */
+export async function excludeFromPeriod(periodId: string, personId: string) {
+  const supabase = await supabaseServer();
+
+  const { data: paid, error: lookup } = await supabase
+    .from('payments')
+    .select('id')
+    .eq('period_id', periodId)
+    .eq('person_id', personId)
+    .limit(1);
+  if (lookup) throw new Error(lookup.message);
+  if (paid && paid.length > 0) {
+    throw new Error('He has already been paid for this period. Delete the payment first.');
+  }
+
+  const { error } = await supabase
+    .from('payment_exclusions')
+    .insert({ period_id: periodId, person_id: personId });
+  // 23505 is the unique violation: he is already left out, which is the
+  // state being asked for.
+  if (error && error.code !== '23505') throw new Error(error.message);
+  refresh();
+}
+
+/** Put him back on this period's list. */
+export async function includeInPeriod(periodId: string, personId: string) {
+  const supabase = await supabaseServer();
+  const { error } = await supabase
+    .from('payment_exclusions')
+    .delete()
+    .eq('period_id', periodId)
+    .eq('person_id', personId);
+  if (error) throw new Error(error.message);
+  refresh();
+}
