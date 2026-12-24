@@ -225,6 +225,23 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
             </Chip>
           ) : null}
         </div>
+
+        {/* Only while nothing has been paid him: once money has changed
+            hands the row is a record of it, not a list entry to remove.
+            Named for a screen reader and on hover, because a bare cross
+            next to a man's name does not say which list it takes him off. */}
+        {row.payments.length === 0 ? (
+          <button
+            type="button"
+            onClick={leaveOut}
+            disabled={pending}
+            title="Not this period"
+            aria-label={`Leave ${row.name} out of this period`}
+            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-[17px] text-ink-tertiary"
+          >
+            &#10005;
+          </button>
+        ) : null}
       </div>
 
       {row.payments.map((payment) =>
@@ -269,28 +286,13 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
           onDone={() => setAdding(false)}
         />
       ) : (
-        <div className="mt-2 flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="min-h-[2.75rem] text-[15px] text-accent"
-          >
-            {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
-          </button>
-
-          {/* Only while nothing has been paid him: once money has changed
-              hands the row is a record of it, not a list entry to remove. */}
-          {row.payments.length === 0 ? (
-            <button
-              type="button"
-              onClick={leaveOut}
-              disabled={pending}
-              className="min-h-[2.75rem] text-[15px] text-ink-secondary"
-            >
-              Not this period
-            </button>
-          ) : null}
-        </div>
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="mt-2 min-h-[2.75rem] text-[15px] text-accent"
+        >
+          {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
+        </button>
       )}
     </div>
   );
