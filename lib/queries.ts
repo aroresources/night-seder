@@ -300,12 +300,11 @@ export async function getPayments(periodId?: string): Promise<Payment[]> {
   });
 }
 
-/** The men left out of one period. Usually none. */
-export async function getPaymentExclusions(periodId: string): Promise<PaymentExclusion[]> {
+/** The men left out of one period, or of every one. Usually none. */
+export async function getPaymentExclusions(periodId?: string): Promise<PaymentExclusion[]> {
   const supabase = await supabaseServer();
-  return unwrap(
-    await supabase.from('payment_exclusions').select('*').eq('period_id', periodId),
-  );
+  const query = supabase.from('payment_exclusions').select('*');
+  return unwrap(await (periodId ? query.eq('period_id', periodId) : query));
 }
 
 export async function getCorrespondence(personId?: string): Promise<Correspondence[]> {

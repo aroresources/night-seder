@@ -4,20 +4,19 @@ import { AddPeriodForm } from '@/components/add-period-form';
 import { Empty, ScreenHeader } from '@/components/ui';
 import { formatDateRange } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { getPaymentPeriods, getPayments, getPeople } from '@/lib/queries';
+import { onPeriodList } from '@/lib/payments';
+import type { PaymentPeriod } from '@/lib/types';
+import { getPaymentExclusions, getPaymentPeriods, getPayments, getPeople } from '@/lib/queries';
 
 export default async function PaymentsPage() {
-  const [periods, payments, people] = await Promise.all([
+  const [periods, payments, people, exclusions] = await Promise.all([
     getPaymentPeriods(),
     getPayments(),
     getPeople(),
+    getPaymentExclusions(),
   ]);
 
   const paidPeople = people.filter((person) => person.gets_paid);
-  const expectedPerPeriod = paidPeople.reduce(
-    (sum, person) => sum + (person.monthly_amount_cents ?? 0),
-    0,
-  );
 
   const totals = new Map<string, { paid: number; count: number }>();
   for (const payment of payments) {
@@ -26,6 +25,38 @@ export default async function PaymentsPage() {
     current.count += 1;
     totals.set(payment.period_id, current);
   }
+
+  const paidIn = new Map<string, Set<string>>();
+  for (const payment of payments) {
+    const set = paidIn.get(payment.period_id) ?? new Set<string>();
+    set.add(payment.person_id);
+    paidIn.set(payment.period_id, set);
+  }
+
+  const leftOut = new Map<string, Set<string>>();
+  for (const exclusion of exclusions) {
+    const set = leftOut.get(exclusion.period_id) ?? new Set<string>();
+    set.add(exclusion.person_id);
+    leftOut.set(exclusion.period_id, set);
+  }
+
+  /**
+   * What this period is expected to come to.
+   *
+   * Worked out per period rather than once for all of them: the men on the
+   * list differ, and a single figure repeated down the page disagreed with
+   * what the period itself showed.
+   */
+  const expectedFor = (period: PaymentPeriod) => {
+    const skip = leftOut.get(period.id) ?? new Set<string>();
+    return people
+      .filter(
+        (person) =>
+          onPeriodList(person, period, paidIn.get(period.id) ?? new Set()) &&
+          !skip.has(person.id),
+      )
+      .reduce((sum, person) => sum + (person.monthly_amount_cents ?? 0), 0);
+  };
 
   return (
     <>
@@ -68,7 +99,7 @@ export default async function PaymentsPage() {
                     <div className="shrink-0 text-right">
                       <p className="text-[15px] tabular-nums">{formatCents(total.paid)}</p>
                       <p className="text-[13px] tabular-nums text-ink-secondary">
-                        of {formatCents(expectedPerPeriod)}
+                        of {formatCents(expectedFor(period))}
                       </p>
                     </div>
                     <span aria-hidden className="text-[17px] leading-none text-ink-tertiary">

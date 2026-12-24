@@ -10,8 +10,9 @@ import {
   personStats,
   type AttendanceRow,
 } from '@/lib/attendance';
-import { formatDateRange, overlapsRange } from '@/lib/dates';
+import { formatDateRange } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
+import { onPeriodList } from '@/lib/payments';
 import {
   getAllAttendance,
   getPaymentExclusions,
@@ -68,21 +69,7 @@ export default async function PaymentPeriodPage(props: PageProps<'/more/payments
   const paidIds = new Set(payments.map((payment) => payment.person_id));
   const leftOut = new Set(exclusions.map((exclusion) => exclusion.person_id));
 
-  /**
-   * Whether this man belongs on this period's list at all.
-   *
-   * Anyone who gets paid and was here for any part of it — a man who left on
-   * the third was here for two days of it and is still owed for them, while a
-   * man who left in the summer has no business on December's list making the
-   * total look short.
-   *
-   * Being paid in this period always counts, even if the arrangement has
-   * since ended: the money happened, and a total that hides it is wrong.
-   */
-  const onTheList = (person: Person) =>
-    paidIds.has(person.id) ||
-    (person.gets_paid &&
-      overlapsRange(person.start_date, person.end_date, period.start_date, period.end_date));
+  const onTheList = (person: Person) => onPeriodList(person, period, paidIds);
 
   const toRow = (person: Person): PaymentPersonRow => {
       const theirs = payments
