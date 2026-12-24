@@ -300,11 +300,27 @@ export async function getPayments(periodId?: string): Promise<Payment[]> {
   });
 }
 
-/** The men left out of one period, or of every one. Usually none. */
+/**
+ * The men left out of one period, or of every one. Usually none.
+ *
+ * A database that has not had 027 run yet answers that the table does not
+ * exist. That is read as "nobody is left out", so the payments screens keep
+ * working between the code landing and the migration being run — which are
+ * two separate moments here, and the screens were in daily use before this
+ * table existed at all.
+ */
 export async function getPaymentExclusions(periodId?: string): Promise<PaymentExclusion[]> {
   const supabase = await supabaseServer();
   const query = supabase.from('payment_exclusions').select('*');
-  return unwrap(await (periodId ? query.eq('period_id', periodId) : query));
+  const { data, error } = await (periodId ? query.eq('period_id', periodId) : query);
+
+  // 42P01 is Postgres for an undefined table; PGRST205 is PostgREST failing
+  // to find it in its schema cache, which is what actually comes back.
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') return [];
+    throw new Error(error.message);
+  }
+  return data ?? [];
 }
 
 export async function getCorrespondence(personId?: string): Promise<Correspondence[]> {
