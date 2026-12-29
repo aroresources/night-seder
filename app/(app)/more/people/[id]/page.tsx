@@ -252,6 +252,12 @@ export default async function PersonPage(props: PageProps<'/more/people/[id]'>) 
               </Link>
             </Row>
           ) : null}
+          {person.payment_note ? (
+            <Row>
+              <span className="flex-1 text-[15px]">When paying</span>
+              <span className="text-[15px] text-ink-secondary">{person.payment_note}</span>
+            </Row>
+          ) : null}
           {!person.gets_paid && person.paid_until ? (
             <Row>
               <span className="flex-1 text-[15px]">Paid until</span>

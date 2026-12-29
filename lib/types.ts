@@ -104,6 +104,12 @@ export type Person = {
    * recorded. Null means nobody has said, not cash.
    */
   usual_payment_method: PaymentMethod | null;
+  /**
+   * A standing note about paying him — pays his brother, holds it until after
+   * Pesach — shown on the Payments screen as the money is entered. Not a note
+   * about one payment; those live on the payment itself.
+   */
+  payment_note: string | null;
 };
 
 export type Zman = {

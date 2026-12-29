@@ -93,6 +93,7 @@ export default async function PaymentPeriodPage(props: PageProps<'/more/payments
         id: person.id,
         name: person.name,
         role: person.role,
+        note: person.payment_note,
         attendance,
         expectedCents: person.monthly_amount_cents,
         usualMethod: person.usual_payment_method,

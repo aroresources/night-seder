@@ -31,6 +31,8 @@ export interface PaymentPersonRow {
   expectedCents: number | null;
   /** How he is usually paid, or null if nobody has said. */
   usualMethod: PaymentMethod | null;
+  /** His standing payment note, if he has one. */
+  note: string | null;
   paidCents: number;
   payments: Payment[];
   /** How he turned up over this period, per programme he is on. */
@@ -277,6 +279,15 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
           </div>
         ),
       )}
+
+      {/* His standing note, next to the button rather than up with his
+          name: this is the thing you need in front of you at the moment the
+          money is being entered, not while you are reading down the list. */}
+      {row.note ? (
+        <p className="mt-2 rounded-lg bg-canvas px-3 py-2 text-[13px] whitespace-pre-line text-ink-secondary">
+          {row.note}
+        </p>
+      ) : null}
 
       {adding ? (
         <PaymentForm

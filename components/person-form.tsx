@@ -301,6 +301,23 @@ export function PersonForm({
           </div>
 
           <label className="block px-4 py-2.5">
+            <span className="mb-1 block text-[13px] text-ink-secondary">
+              Note when paying (optional)
+            </span>
+            <textarea
+              name="payment_note"
+              rows={2}
+              defaultValue={person?.payment_note ?? ''}
+              className={inputClasses}
+            />
+            <span className="mt-1 block text-[13px] text-ink-tertiary">
+              Shown on the Payments screen every month as you enter his money. For what
+              you would otherwise have to remember — pays his brother, holds it until
+              after Pesach.
+            </span>
+          </label>
+
+          <label className="block px-4 py-2.5">
             <span className="mb-1 block text-[13px] text-ink-secondary">Start date</span>
             <input
               type="date"

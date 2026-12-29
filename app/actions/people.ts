@@ -157,6 +157,7 @@ export async function updatePerson(id: string, form: FormData) {
       paid_until: optionalDate(form, 'paid_until'),
       monthly_amount_cents: monthlyAmount(form),
       usual_payment_method: usualPaymentMethod(form),
+      payment_note: optionalText(form, 'payment_note'),
     })
     .eq('id', id);
   if (error) throw new Error(error.message);
