@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 import {
   deletePayment,
@@ -10,6 +10,7 @@ import {
   recordPayment,
   updatePayment,
 } from '@/app/actions/payments';
+import { setPaymentNote } from '@/app/actions/people';
 import { formatShortDate, today } from '@/lib/dates';
 import { centsToInput, formatCents } from '@/lib/money';
 import {
@@ -155,6 +156,8 @@ function Section({
 function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [editingNote, setEditingNote] = useState(false);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
@@ -168,6 +171,19 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
         router.refresh();
       } catch {
         toast("Couldn't delete that payment.");
+      }
+    });
+  }
+
+  function saveNote() {
+    const value = noteRef.current?.value ?? '';
+    startTransition(async () => {
+      try {
+        await setPaymentNote(row.id, value);
+        setEditingNote(false);
+        router.refresh();
+      } catch {
+        toast("Couldn't save that note.");
       }
     });
   }
@@ -282,11 +298,55 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
 
       {/* His standing note, next to the button rather than up with his
           name: this is the thing you need in front of you at the moment the
-          money is being entered, not while you are reading down the list. */}
-      {row.note ? (
-        <p className="mt-2 rounded-lg bg-canvas px-3 py-2 text-[13px] whitespace-pre-line text-ink-secondary">
-          {row.note}
-        </p>
+          money is being entered, not while you are reading down the list.
+          Editable here too, because this is where you find out it is wrong —
+          with his money in front of you, not while sitting on his page. */}
+      {editingNote ? (
+        <div className="mt-2">
+          <textarea
+            ref={noteRef}
+            rows={2}
+            defaultValue={row.note ?? ''}
+            autoFocus
+            aria-label={`Note when paying ${row.name}`}
+            className={inputClasses}
+          />
+          <p className="mt-1 text-[13px] text-ink-tertiary">
+            Empty the box to take the note away.
+          </p>
+          <div className="mt-1 flex items-center gap-4">
+            <button
+              type="button"
+              onClick={saveNote}
+              disabled={pending}
+              className="min-h-[2.75rem] text-[15px] text-accent"
+            >
+              Save note
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingNote(false)}
+              className="min-h-[2.75rem] text-[15px] text-ink-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : row.note ? (
+        <div className="mt-2 flex items-start gap-2 rounded-lg bg-canvas px-3 py-2">
+          <p className="min-w-0 flex-1 text-[13px] whitespace-pre-line text-ink-secondary">
+            {row.note}
+          </p>
+          <button
+            type="button"
+            onClick={() => setEditingNote(true)}
+            title="Edit this note"
+            aria-label={`Edit the note for ${row.name}`}
+            className="-my-1 -mr-1 flex h-8 w-8 shrink-0 items-center justify-center text-[15px] text-ink-tertiary"
+          >
+            &#9998;
+          </button>
+        </div>
       ) : null}
 
       {adding ? (

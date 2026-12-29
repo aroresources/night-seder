@@ -265,3 +265,24 @@ export async function createPersonForMorning(flag: MorningFlag, form: FormData) 
   if (error) throw new Error(error.message);
   refreshEverything();
 }
+
+/**
+ * The standing note about paying a man, changed from the Payments screen.
+ *
+ * Separate from updatePerson because it is reached from a different place for
+ * a different reason: his page is where the arrangement is set up, and the
+ * Payments screen is where you find out it was wrong, with his money in front
+ * of you. Emptying the box removes the note rather than storing a blank.
+ */
+export async function setPaymentNote(personId: string, note: string) {
+  const supabase = await supabaseServer();
+  const trimmed = note.trim();
+
+  const { error } = await supabase
+    .from('people')
+    .update({ payment_note: trimmed === '' ? null : trimmed })
+    .eq('id', personId);
+  if (error) throw new Error(error.message);
+
+  refreshEverything();
+}
