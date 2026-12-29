@@ -357,13 +357,31 @@ function PersonRow({ row, periodId }: { row: PaymentPersonRow; periodId: string 
           onDone={() => setAdding(false)}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-2 min-h-[2.75rem] text-[15px] text-accent"
-        >
-          {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
-        </button>
+        <div className="mt-2 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="min-h-[2.75rem] text-[15px] text-accent"
+          >
+            {row.payments.length > 0 ? 'Add another payment' : 'Record payment'}
+          </button>
+
+          {/* With no note there is no box to hang a pencil on, so it goes at
+              the far end of the line — same gesture, out of the way of the
+              action you actually came for. A box on every row saying "add a
+              note" would be a lot of chrome on a list about money. */}
+          {row.note || editingNote ? null : (
+            <button
+              type="button"
+              onClick={() => setEditingNote(true)}
+              title="Add a note"
+              aria-label={`Add a note for ${row.name}`}
+              className="-mr-1 ml-auto flex h-8 w-8 shrink-0 items-center justify-center text-[15px] text-ink-tertiary"
+            >
+              &#9998;
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
